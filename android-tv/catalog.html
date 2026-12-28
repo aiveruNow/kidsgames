@@ -33,6 +33,7 @@ p{font-size:1.72vw;line-height:1.36;margin:0 0 1.8vw;color:#f5f7fb;max-width:34v
 #play:active{background:#66efd2}
 section{position:relative;margin:0 5.6vw 2.15vw}
 h2{font-size:2.04vw;line-height:2.5vw;letter-spacing:-.045vw;margin:0 0 1.12vw}
+nav.royal{grid-template-columns:repeat(4,minmax(0,1fr))}
 nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1.18vw}
 .tile{display:block;text-align:left;min-width:0;transition:transform .18s ease-out}
 .cover{height:9.55vw;display:block;position:relative;overflow:hidden;border-radius:.68vw;background:var(--base)}
@@ -212,24 +213,51 @@ function closeCategory(){
  return true;
 }
 $('return').onclick=closeCategory;
-groups.forEach(([label,titles],row)=>{
+const params=new URLSearchParams(location.search);
+const games=['laer-tallene','find-tallet','hvor-mange','smykkeskrinet'];
+function royalCover(i){
+ const box=document.createElement('span');
+ box.className='cover';
+ box.setAttribute('aria-hidden','true');
+ box.style.background=['linear-gradient(125deg,#aa508c,#492380)','linear-gradient(135deg,#62ded7,#2171bb)','linear-gradient(135deg,#544db4,#292560)','linear-gradient(135deg,#ef807d,#a42267)'][i];
+ const star='<path d="M0 -46L13 -15L47 -13L22 10L29 41L0 25L-29 41L-22 10L-47 -13L-13 -15Z" fill="#ffdb60" stroke="#fff1a9" stroke-width="4"/>';
+ const crown='<path d="M-46 16L-57 -26L-25 -9L0 -40L25 -9L57 -26L46 16Z M-44 22H44V32H-44Z" fill="#ffd455"/><path d="M0 -18L11 -4L0 10L-11 -4Z" fill="#f54270"/>';
+ const art=[
+   '<g transform="translate(230 51) scale(.8)">'+crown+'</g>'+['#fff2dc','#ffdc5a','#73e4e0'].map((c,j)=>'<text transform="translate('+(145+85*j)+' 163) rotate('+((j-1)*9)+')" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="108" fill="'+c+'">'+(j+1)+'</text>').join(''),
+   ['#ffb62e','#ef4671','#8245ce'].map((c,j)=>'<g transform="translate('+(130+100*j)+' '+(j===1?73:102)+') rotate('+((j-1)*12)+')"><path d="M0 55Q-22 85 1 152" stroke="white" fill="none" stroke-width="3"/><ellipse rx="48" ry="56" fill="'+c+'"/><ellipse cx="-23" cy="-29" rx="8" ry="12" fill="#fff9"/><text y="23" text-anchor="middle" font-size="64" font-family="sans-serif" font-weight="bold" fill="white">'+[4,7,5][j]+'</text></g>').join(''),
+   '<g transform="translate(136 98) rotate(-17)">'+star+'</g><g transform="translate(230 70)">'+star+'</g><g transform="translate(324 98) rotate(17)">'+star+'</g><path d="M186 146 Q230 201 274 146" stroke="#fff" stroke-width="7" stroke-linecap="round" fill="none"/>',
+   '<rect x="122" y="58" width="216" height="112" rx="20" fill="#702051" stroke="#ffca4b" stroke-width="9"/><g transform="translate(230 61)">'+crown+'</g><path d="M119 100H341V156Q341 177 318 177H142Q119 177 119 156Z" fill="#ea4984" stroke="#ffce55" stroke-width="9"/><path d="M195 120L211 102H249L265 120L230 155Z" fill="#67e4e4" stroke="white" stroke-width="5"/><path d="M195 120H265L230 155Z" fill="#339ac4"/>'
+ ];
+ box.innerHTML='<svg viewBox="0 0 460 200"><g fill="#ffffff15"><circle cx="230" cy="145" r="152"/><circle cx="230" cy="145" r="124"/></g><path fill="#fff9" d="M52 48l6 17 13 5-13 5-6 17-5-17-13-5 13-5ZM394 115l6 17 13 5-13 5-6 17-5-17-13-5 13-5Z"/>'+art[i]+'</svg>';
+ return box;
+}
+const rows=[];
+function addRow(label,titles,row){
  const section=document.createElement('section'), heading=document.createElement('h2'), nav=document.createElement('nav');
  heading.textContent=label;nav.setAttribute('aria-label',label);
+ const royal=row<0;
+ if(royal)nav.className='royal';
+ const line=[];
+ rows.push(line);
  titles.forEach((title,col)=>{
    const i=row*5+col,btn=document.createElement('button'),caption=document.createElement('span');
    caption.className='caption';caption.textContent=title;btn.className='tile';
-   btn.append(cover(i),caption);
-   btn.onclick=()=>{index=i+2;openCategory(i,title)};
-   nav.append(btn);buttons.push(btn);
+   btn.append(royal?royalCover(col):cover(i),caption);
+   const id=buttons.length;
+   btn.onclick=()=>{index=id;if(royal)location.href='/riyana/'+games[col];else openCategory(i,title)};
+   nav.append(btn);buttons.push(btn);line.push(id);
  });
- section.append(heading,nav);$('rows').append(section)
-});
+ section.append(heading,nav);$('rows').append(section);
+}
+if(params.has('riyana'))addRow('Prinsesse Riyana',['Lær tallene','Find tallet','Hvor mange?','Smykkeskrinet'],-1);
+groups.forEach(([label,titles],row)=>addRow(label,titles,row));
 $('play').onclick=()=>location.href='/play';
 $('update').onclick=()=>location.href='/update';
 buttons.forEach((btn,i)=>btn.onfocus=()=>{
  index=i;
- if(i>=2)column=(i-2)%5;
- const row=Math.floor((i-2)/5);
+ const row=rows.findIndex(line=>line.includes(i));
+ if(row>=0)column=rows[row].indexOf(i);
+ $('stage').style.transform='translateY('+ (row<1?0:-26.6-17.92*(row-1))+'vw)';
  document.querySelector('header').classList.toggle('scrolled',row>0);
  $('stage').style.transform='translateY('+ (row<1?0:row===1?-26.6:-44.52)+'vw)';
 });
@@ -245,11 +273,14 @@ document.addEventListener('keydown',e=>{
  if(!$('shade').hidden)return;
  if(index===1){if(k==='ArrowDown'||k==='ArrowLeft')select(0);return}
  if(index===0){if(k==='ArrowUp'||k==='ArrowRight')select(1);if(k==='ArrowDown')select(column+2);return}
- if(k==='ArrowUp')select(index<7?0:index-5);
- if(k==='ArrowDown' && index+5<buttons.length)select(index+5);
+ const row=rows.findIndex(line=>line.includes(index));
+ const at=r=>rows[r][Math.min(column,rows[r].length-1)];
+ if(k==='ArrowUp')select(row===0?0:at(row-1));
+ if(k==='ArrowDown' && rows[row+1])select(at(row+1));
  if(k==='ArrowLeft' && column>0)select(index-1);
- if(k==='ArrowRight' && column<4)select(index+1);
+ if(k==='ArrowRight' && column<rows[row].length-1)select(index+1);
 });
-select(0);
+const last=games.indexOf(params.get('riyana'));
+select(last<0?0:rows[0][last]);
 </script>
 </html>

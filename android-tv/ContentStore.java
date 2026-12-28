@@ -108,7 +108,8 @@ final class ContentStore {
             String name;
             if(path.equals("android-tv/catalog.html")) name="catalog.html";
             else if(path.matches("android-tv/tv[.](css|js)")) name="games/hej-banan/"+path.substring(11);
-            else if(path.matches("(games/hej-banan/|shared/tamil-words/).+[.](css|html|js|mp3|png|webp|svg)") ||
+            else if(path.equals("android-tv/riyana.js")) name="riyana.js";
+            else if(path.matches("(shared/princess/|games/prinsesse-(find-tallet|hvor-mange|laer-tallene|smykkeskrinet)/|games/hej-banan/|shared/tamil-words/).+[.](css|html|js|mp3|png|webp|svg)") ||
                     path.equals("shared/topbar.js") || path.equals("shared/synth.js")) name=path;
             else continue;
             String sha=file.getString("sha");

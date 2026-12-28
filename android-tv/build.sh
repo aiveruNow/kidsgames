@@ -10,9 +10,10 @@ mkdir -p "$out"/{classes,res/drawable-nodpi,res/drawable-xhdpi,assets/games,asse
 cp icons/icon-192.png "$out/res/drawable-nodpi/icon.png"
 convert -size 320x180 xc:'#052b2b' icons/icon-192.png -geometry 96x96+112+10 -composite -font DejaVu-Sans-Bold -pointsize 26 -fill '#ffdf54' -gravity South -annotate +0+25 'Kidsgames TV' "$out/res/drawable-xhdpi/banner.png"
 cp android-tv/catalog.html "$out/assets/"
-cp -R games/hej-banan "$out/assets/games/"
+cp android-tv/riyana.js "$out/assets/"
+cp -R games/hej-banan games/prinsesse-{find-tallet,hvor-mange,laer-tallene,smykkeskrinet} "$out/assets/games/"
 cp android-tv/tv.{css,js} "$out/assets/games/hej-banan/"
-cp -R shared/{topbar.js,synth.js,tamil-words} "$out/assets/shared/"
+cp -R shared/{topbar.js,synth.js,tamil-words,princess} "$out/assets/shared/"
 python3 - "$out/assets" <<'PYTHON'
 import hashlib, json, pathlib, sys
 root = pathlib.Path(sys.argv[1])

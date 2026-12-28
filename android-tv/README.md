@@ -1,8 +1,8 @@
-# Kidsgames TV · Hej Banan
+# Kidsgames TV 0.6
 
-Offline prototype for Android TV 8.0+ (API 26). Java activity and a hardware-accelerated system WebView. No Internet permission. The APK bundles Hej Banan, animal recordings, Tamil vocabulary, and the shared game scripts. Saves are local to the app and separate from the website.
+Android TV 8.0+ (API 26), with an installed Android System WebView. The APK bundles Hej Banan, all four Riyana games and offline recordings. Saves are local to the app. Internet access is used for optional GitHub updates.
 
-Use the D-pad and OK to open one of 15 category previews. OK or Back closes the preview. Select Spil or Spil med FPS on the featured banner to open Hej Banan, then select Spil. OK jumps. Back returns to the previous screen or exits from the launcher. Android System WebView must be installed and enabled.
+Use the D-pad and OK. Down from Spil opens the Riyana row. Back returns to the selected game. The remaining categories are previews. Only the 0.6+ launcher requests the Riyana row so earlier versions still work.
 
 ## Build a test APK
 
@@ -19,4 +19,4 @@ For a Chromecast, transfer the APK to the TV and open it with a file manager, or
 
 Select Opdater on the home screen and confirm the download. The app reads the public Git tree for main using the GitHub API and fetches changed assets from raw.githubusercontent.com at that commit only. It checks Git blob IDs, switches the local index after all downloads succeed and preserves the WebView storage origin. No GitHub account or token is needed on the TV. The API can rate-limit frequent checks. Offline play uses the latest installed files.
 
-Push TV content only from trusted sources. Treat write access to main as permission to publish executable web content. The trust boundary is GitHub HTTPS and repository permissions. There is no independent release signature for these files. Keep the existing paths, the update control, and the HTML entry points compatible. The client supports the TV catalog, TV CSS/JS, Hej Banan and shared scripts and Tamil vocabulary, up to 32 MiB. A new APK is required for Java, permissions, native integration or changing this content scope. Gendan in the update dialog resets the bundled content without clearing local game data.
+Push TV content only from trusted sources. Treat write access to main as permission to publish executable web content. The trust boundary is GitHub HTTPS and repository permissions. There is no independent release signature for these files. Keep the existing paths, the update control, and the HTML entry points compatible. The client supports the TV catalog, TV CSS/JS, Hej Banan, the four Riyana games, their TV adapter and shared scripts and Tamil vocabulary, up to 32 MiB. A new APK is required for Java, permissions, native integration or changing this content scope. Gendan in the update dialog resets the bundled content without clearing local game data.

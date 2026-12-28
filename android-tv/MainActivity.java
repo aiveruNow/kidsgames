@@ -12,12 +12,14 @@ public final class MainActivity extends Activity {
     private static final String ORIGIN = "https://appassets.androidplatform.net/";
     private WebView game;
     private boolean inMenu;
+    private String princess = "";
+    private static final String GAMES = "laer-tallene|find-tallet|hvor-mange|smykkeskrinet";
     private ContentStore store;
     private boolean busy;
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         try {
-            store=new ContentStore(new File(getFilesDir(),"content-5"),getAssets().open("bundled.json"));
+            store=new ContentStore(new File(getFilesDir(),"content-6"),getAssets().open("bundled.json"));
         } catch(Exception e) { android.util.Log.w("Kidsgames","Using bundled content",e); }
         home();
     }
@@ -112,6 +114,10 @@ public final class MainActivity extends Activity {
                 if (name.endsWith(".svg")) type="image/svg+xml";
                 InputStream in=store==null?null:store.override(name);
                 if(in==null) in=getAssets().open(name);
+                if (name.startsWith("games/prinsesse-") && name.endsWith("/index.html")) {
+                    String html=new String(ContentStore.read(in,1024*1024),"UTF-8");
+                    in=new ByteArrayInputStream(html.replace("</body>","<script src='../../riyana.js'></script></body>").getBytes("UTF-8"));
+                }
                 if (!type.equals("audio/mpeg")) return new WebResourceResponse(type,"UTF-8",in);
                 int length=in.available();
                 Map<String,String> headers=new HashMap<>();
@@ -149,16 +155,23 @@ public final class MainActivity extends Activity {
                     v.post(() -> {
                         if (game != v) return;
                         if (menu && target.equals(ORIGIN+"update")) checkUpdate();
-                        else if (menu && (target.equals(ORIGIN+"play") || target.equals(ORIGIN+"fps")))
+                        else if (menu && target.startsWith(ORIGIN+"riyana/") &&
+                                 target.substring((ORIGIN+"riyana/").length()).matches(GAMES)) {
+                            princess=r.getUrl().getLastPathSegment();
+                            launch(false,false);
+                        }
+                        else if (menu && (target.equals(ORIGIN+"play") || target.equals(ORIGIN+"fps"))) {
+                            princess="";
                             launch(false, target.endsWith("/fps"));
-                        else if (!menu && "/menu.html".equals(r.getUrl().getPath())) home();
+                        } else if (!menu && "/menu.html".equals(r.getUrl().getPath())) home();
                     });
                 }
                 return true;
             }
         });
         setContentView(w); w.requestFocus();
-        w.loadUrl(menu ? ORIGIN+"catalog.html" : ORIGIN+"games/hej-banan/index.html?barn=ari&tv=1"+(debug?"&debug=1":""));
+        w.loadUrl(menu ? ORIGIN+"catalog.html?riyana="+princess :
+            !princess.isEmpty() ? ORIGIN+"games/prinsesse-"+princess+"/index.html?barn=riyana&tv=1&start=1" : ORIGIN+"games/hej-banan/index.html?barn=ari&tv=1"+(debug?"&debug=1":""));
     }
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
         int k=e.getKeyCode();
@@ -178,6 +191,11 @@ public final class MainActivity extends Activity {
         if (inMenu) {
             w.evaluateJavascript("window.closeCategory && window.closeCategory()",
                 result -> { if (game == w && !"true".equals(result)) finish(); });
+            return;
+        }
+        if (!princess.isEmpty()) {
+            w.evaluateJavascript("window.riyanaBack && window.riyanaBack()",
+                result->{if(w==game && !"true".equals(result))home();});
             return;
         }
         w.evaluateJavascript("(()=>{const q=s=>document.querySelector(s);"+
