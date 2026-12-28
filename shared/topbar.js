@@ -329,3 +329,96 @@
 
   window.Topbar = { STAR_KEYS, totalStars, starLayout, init, refreshStars, closeMenu, soundOn };
 })();
+
+// Retningsbestemt fokus på forsiden og i Hej Banan.
+(() => {
+  const $ = sel => document.querySelector(sel);
+  if (!$("#games") && !$("#playBtn")) return;
+  const style = document.createElement("style");
+  style.textContent = `
+    .dpad :focus { outline: 4px solid #ffdc38 !important; outline-offset: -4px !important;
+      box-shadow: inset 0 0 0 7px #142547, 0 0 0 3px #142547 !important; scroll-margin: 70px; }
+  `;
+  document.head.append(style);
+  const scope = () => $("dialog[open]") || $(".tb-panel:not([hidden]), #settings-menu:not([hidden])")
+    || $(".overlay:not([hidden])") || document;
+  const playing = () => scope() === document && $("#play:not([hidden])");
+  const visible = el => el && !el.disabled && el.getClientRects().length && getComputedStyle(el).visibility !== "hidden";
+  function mark(el) {
+    if (!el) return;
+    el.focus({preventScroll:true});
+    el.scrollIntoView({block:"nearest", inline:"nearest", behavior:"instant"});
+  }
+  function ensure() {
+    if (playing()) {
+      if (document.activeElement !== document.body) document.activeElement.blur();
+      return;
+    }
+    const root = scope();
+    const items = [...root.querySelectorAll("button,a[href],[role=button][tabindex]")].filter(visible);
+    if (!items.includes(document.activeElement)) {
+      mark(items.find(i=>i.matches("#playBtn,.who,.game,#meetGo,#faunaGo,#quizRetry,#quizChoices button,#fnBack,#reset-cancel"))
+        || items.find(i=>!i.closest(".tb") && !i.matches(".back")) || items[0]);
+    }
+    return items;
+  }
+  function move(items,key) {
+    const cur = document.activeElement;
+    if (!items.includes(cur)) return;
+    const horizontal = /Left|Right/.test(key);
+    const dir = /Left|Up/.test(key) ? -1 : 1;
+    const a = cur.getBoundingClientRect();
+    let best, score = Infinity;
+    for (const el of items) {
+      const b = el.getBoundingClientRect();
+      const dx = (b.left+b.right-a.left-a.right)/2, dy = (b.top+b.bottom-a.top-a.bottom)/2;
+      const along = dir*(horizontal ? dx : dy);
+      if (along < 4) continue;
+      const cross = Math.abs(horizontal ? dy : dx);
+      const overlap = horizontal ? Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)
+        : Math.min(a.right,b.right)-Math.max(a.left,b.left);
+      const cost = along + cross*2 + (overlap <= 0 ? 500 : 0);
+      if (cost < score) { best = el; score = cost; }
+    }
+    mark(best);
+  }
+  const enabled = () => document.body.classList.contains("dpad");
+  function activate() {
+    document.body.classList.add("dpad");
+    ensure();
+  }
+  window.addEventListener("pointerdown",()=>document.body.classList.remove("dpad"),true);
+  window.addEventListener("keydown",e=>{
+    const arrow = /^Arrow(Left|Right|Up|Down)$/.test(e.key);
+    const ok = ["Enter","Select","Accept"].includes(e.key) || e.keyCode === 23;
+    const back = ["Escape","Backspace","BrowserBack","GoBack"].includes(e.key);
+    if ((!arrow && !ok && !back) || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (!enabled()) activate();
+    if (playing() && arrow && (/Chromecast|Android TV|Google TV|SMART-TV/i.test(navigator.userAgent) || new URLSearchParams(location.search).get("tv")==="1")) {
+      e.preventDefault(); e.stopImmediatePropagation(); return;
+    }
+    if (playing() && !back) return;
+    const root = scope();
+    if (back && root.matches?.("dialog")) return;
+    const exit = root === document ? $(".screen:not([hidden]) .back") ||
+      (visible($("#home-link")) ? $("#home-link") : $(".tb-home")) :
+      root.querySelector("#fnBack:not([hidden]),#faunaGo,#meetGo,#unGo") || $(".tb-gear,#settings-btn");
+    if (back && root.id === "quiz") return;
+    if (back && !visible(exit) && root.id !== "fauna") return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (back) {
+      if (!e.repeat) (root.id === "fauna" && !visible($("#fnBack")) ? $("#faunaGo") : exit).click();
+      return;
+    }
+    const items = ensure();
+    if (arrow) move(items,e.key);
+    else if (!e.repeat && items.includes(document.activeElement)) document.activeElement.click();
+  },true);
+  window.addEventListener("DOMContentLoaded",()=>{
+    if (/Chromecast|Android TV|Google TV|SMART-TV/i.test(navigator.userAgent) || new URLSearchParams(location.search).get("tv")==="1") activate();
+    new MutationObserver(changes=>{
+      if (enabled() && changes.some(c=>c.target.matches(".screen,.overlay,.tb-panel,#settings-menu,dialog,#games,#fnGrid,#fnDetail,button"))) ensure();
+    }).observe(document.body,{subtree:true,attributes:true,attributeFilter:["hidden","open","disabled"]});
+  });
+})();

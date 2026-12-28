@@ -1577,7 +1577,7 @@
     });
     for (const ev of ["pointerup", "pointercancel", "pointerleave"]) stage.addEventListener(ev, () => setHold(false));
     document.addEventListener("keydown", (e) => {
-      if (screen !== "play" || (e.key !== " " && e.key !== "ArrowUp" && e.key !== "ArrowDown" && e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
+      if (screen !== "play" || (e.key !== "Enter" && e.key !== "Select" && e.key !== "Accept" && e.keyCode !== 23 && e.key !== " " && e.key !== "ArrowUp" && e.key !== "ArrowDown" && e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
       if (e.repeat) return;
       e.preventDefault();
       setHold(true);
