@@ -1,7 +1,6 @@
 package dk.kidsgames.tv.preview;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.widget.Toast;
 import android.os.Bundle;
 import android.view.*;
@@ -18,7 +17,7 @@ public final class MainActivity extends Activity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         try {
-            store=new ContentStore(new File(getFilesDir(),"content-4"),getAssets().open("bundled.json"));
+            store=new ContentStore(new File(getFilesDir(),"content-5"),getAssets().open("bundled.json"));
         } catch(Exception e) { android.util.Log.w("Kidsgames","Using bundled content",e); }
         home();
     }
@@ -44,8 +43,8 @@ public final class MainActivity extends Activity {
         if (busy) return;
         if (store==null) { notice("Opdatering er ikke tilgængelig. Prøv at genstarte appen."); return; }
         busy=true;
-        AlertDialog loading=new AlertDialog.Builder(this).setTitle("GitHub")
-            .setMessage("Leder efter opdateringer …").setCancelable(false).show();
+        UpdateDialog loading=new UpdateDialog(this).heading("Tjekker for nyt")
+            .message("Henter fillisten fra GitHub …").loading().open();
         new Thread(()->{
             try {
                 ContentStore.Plan plan=store.check();
@@ -54,41 +53,41 @@ public final class MainActivity extends Activity {
                     if(isFinishing() || isDestroyed()) return;
                     loading.dismiss();
                     boolean same=plan.changed.isEmpty();
-                    AlertDialog.Builder dialog=new AlertDialog.Builder(this).setTitle("Opdater spil og menu");
-                    if(same) dialog.setMessage("Du har det nyeste indhold.").setPositiveButton("OK",null);
-                    else dialog.setMessage("Filer med ændringer: "+plan.changed.size()+"  ·  "+
-                        Math.max(1,(plan.bytes+1023)/1024)+" KB\nDine stjerner bliver gemt.")
-                        .setNegativeButton("Annuller",null).setPositiveButton("Opdater",(d,i)->install(plan));
-                    if(store.updated()) dialog.setNeutralButton("Gendan",(d,i)->restore());
-                    dialog.show();
+                    UpdateDialog dialog=new UpdateDialog(this).heading("Opdater spil og menu");
+                    if(same) dialog.icon("✓").heading("Alt er opdateret").message("Du har det nyeste indhold.").positive("OK",null);
+                    else dialog.message(plan.changed.size()+(plan.changed.size()==1?" fil":" filer")+"  ·  "+
+                        Math.max(1,(plan.bytes+1023)/1024)+" KB\nDu beholder dine stjerner.")
+                        .negative("Annuller",null).positive("Opdater",(d,i)->install(plan));
+                    if(store.updated()) dialog.neutral("Gendan",(d,i)->restore());
+                    dialog.open();
                 });
             } catch(Exception error) { failed(loading,error); }
         }).start();
     }
     private void restore() {
-        new AlertDialog.Builder(this).setTitle("Gendan indhold?")
-          .setMessage("Brug spillet og menuen fra den installerede app. Du beholder dine stjerner.")
-          .setNegativeButton("Annuller",null).setPositiveButton("Gendan",(d,i)->{
+        new UpdateDialog(this).heading("Gendan indhold?")
+          .message("Brug spillet og menuen fra den installerede app. Du beholder dine stjerner.")
+          .negative("Annuller",null).positive("Gendan",(d,i)->{
               try { store.reset(); home(); } catch(IOException e) { notice("Kunne ikke gendanne."); }
-          }).show();
+          }).open();
     }
-    private void failed(AlertDialog loading, Exception error) {
+    private void failed(UpdateDialog loading, Exception error) {
         android.util.Log.w("Kidsgames","Update failed",error);
         runOnUiThread(()->{
             busy=false;
             if(isFinishing() || isDestroyed()) return;
             loading.dismiss();
-            AlertDialog.Builder dialog=new AlertDialog.Builder(this).setTitle("Kunne ikke opdatere")
-                .setMessage("Det nuværende spil er stadig klar. Tjek nettet, og prøv igen senere.")
-                .setPositiveButton("OK",null);
-            if(store.updated()) dialog.setNeutralButton("Gendan",(d,i)->restore());
-            dialog.show();
+            UpdateDialog dialog=new UpdateDialog(this).icon("!").heading("Kunne ikke opdatere")
+                .message("Det nuværende spil er stadig klar. Tjek nettet, og prøv igen senere.")
+                .positive("OK",null);
+            if(store.updated()) dialog.neutral("Gendan",(d,i)->restore());
+            dialog.open();
         });
     }
     private void install(ContentStore.Plan plan) {
         busy=true;
-        AlertDialog progress=new AlertDialog.Builder(this).setTitle("Opdaterer")
-            .setMessage("Henter og kontrollerer spilfiler …").setCancelable(false).show();
+        UpdateDialog progress=new UpdateDialog(this).heading("Opdaterer")
+            .message("Henter og kontrollerer spilfiler …").loading().open();
         new Thread(()->{
             try {
                 store.install(plan);
