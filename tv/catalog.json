@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "videos": [{"section":"Tamil Kids Videos","channel":"UCZ3K9uyVMqtHy3vaGwsAR_Q"}],
+  "videos": [{"section":"Tamil Kids Video","channel":"UCZ3K9uyVMqtHy3vaGwsAR_Q"}],
   "shared": ["topbar.js", "synth.js", "princess/", "tamil-words/"],
   "featured": "hej-banan",
   "games": [

@@ -10,6 +10,7 @@ function openCategory(i,title){
  $('return').focus({preventScroll:true});
 }
 function closeCategory(){
+ if(videoList.close())return true;
  if($('shade').hidden)return false;
  $('shade').hidden=true;
  select(index);
@@ -42,16 +43,17 @@ function addRow(label,items){
  const section=document.createElement('section'), heading=document.createElement('h2'), nav=document.createElement('nav');
  heading.textContent=label;
  nav.setAttribute('aria-label',label);
+ if(items.length===6)nav.className='six';
  if(items.length<=4)nav.className='royal';
  const line=[];
  rows.push(line);
  for(const item of items){
    const btn=document.createElement('button'),caption=document.createElement('span');
    caption.className='caption';caption.textContent=item.title;btn.className='tile';
-   btn.append(item.id?gameCover(item):cover(item.preview),caption);
+   btn.append(item.video?videoCover():item.id?gameCover(item):cover(item.preview),caption);
    const id=buttons.length;
    if(item.id)btn.dataset.game=item.id;
-   btn.onclick=()=>{index=id;if(item.id)play(item.id);else openCategory(item.preview,item.title)};
+   btn.onclick=()=>{index=id;if(item.video)videoList.open(item.video);else if(item.id)play(item.id);else openCategory(item.preview,item.title)};
    nav.append(btn);buttons.push(btn);line.push(id);
  }
  section.append(heading,nav);$('rows').append(section);
@@ -78,12 +80,14 @@ function render(catalog){
  for(const [label,games] of groups){
    for(let i=0;i<games.length;i+=5)addRow(label,games.slice(i,i+5));
  }
- if(params.get("videos")==="1" && typeof addVideos==="function") (catalog.videos||[]).forEach(addVideos);
+ const videos=params.get('videos')==='1'?(catalog.videos||[]).map(video=>({video,title:video.section})):[];
  let preview=0;
  for(const group of catalog.previews){
    const items=group.titles.map(title=>({title,preview:preview++%art.length}));
-   for(let i=0;i<items.length;i+=5)addRow(group.section,items.slice(i,i+5));
+   if(group.section==='Gå på opdagelse')items.unshift(...videos.splice(0));
+   for(let i=0;i<items.length;i+=6)addRow(group.section,items.slice(i,i+6));
  }
+ for(let i=0;i<videos.length;i+=5)addRow('Videoer',videos.slice(i,i+5));
  bindNavigation();
  const last=params.get('last');
  select(Math.max(0,buttons.findIndex(b=>b.dataset.game===last)));
@@ -103,6 +107,7 @@ document.addEventListener('keydown',e=>{
  if(!['ArrowDown','ArrowUp','ArrowLeft','ArrowRight','Enter','Select','Escape','Backspace',' '].includes(k))return;
  e.preventDefault();
  if(k==='Escape'||k==='Backspace'){closeCategory();return}
+ if(videoList.key(e))return;
  if(['Enter','Select',' '].includes(k)){
    if(!e.repeat)($('shade').hidden?buttons[index]:$('return')).click();
    return;
@@ -114,8 +119,6 @@ document.addEventListener('keydown',e=>{
  const at=r=>rows[r][Math.min(column,rows[r].length-1)];
  if(k==='ArrowUp')select(row===0?0:at(row-1));
  if(k==='ArrowDown' && rows[row+1])select(at(row+1));
- if(k==='ArrowLeft' && column===0)rows[row].shiftVideo?.(-1);
- if(k==='ArrowRight' && column===rows[row].length-1)rows[row].shiftVideo?.(1);
  if(k==='ArrowLeft' && column>0)select(index-1);
  if(k==='ArrowRight' && column<rows[row].length-1)select(index+1);
 });
