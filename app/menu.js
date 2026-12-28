@@ -128,29 +128,23 @@
 
     // To visninger i samme side: valg af barn (uden parameter) og barnets spil (?barn=ari eller ?barn=riyana)
     const KIDS = { ari: { name: "Ari", icon: "🦁" }, riyana: { name: "Riyana", icon: "👸" } };
-    const kidParam = new URLSearchParams(location.search).get("barn");
-    const kid = Object.prototype.hasOwnProperty.call(KIDS, kidParam) ? KIDS[kidParam] : null;
-    if (kid) {
-      document.getElementById("choose").hidden = true;
-      document.getElementById("games").hidden = false;
-      document.getElementById("footer-note").hidden = false;
-      document.getElementById("home-link").hidden = false;
-      document.getElementById("page-title").textContent = `${kid.icon} ${kid.name}`;
-      document.getElementById("page-subtitle").textContent = "Hvad har du lyst til at spille?";
-      document.title = `Kidsgames — ${kid.name}`;
-      for (const card of document.querySelectorAll("[data-for]")) {
-        card.hidden = !card.dataset.for.split(" ").includes(kidParam);
-      }
-
+    let kidParam;
+    function refreshPlayer() {
+      kidParam = new URLSearchParams(location.search).get("barn");
+      heroRun++;
+      if (!Object.prototype.hasOwnProperty.call(KIDS,kidParam)) return;
+      const kid = KIDS[kidParam];
       // Stjernerne tændes en efter en. Tryk på dem for at se og høre det igen.
       const total = totalStars(kidParam);
       heroEl.hidden = false;
       heroEl.setAttribute("aria-label", `${kid.name} har ${total} stjerner. Tryk for at høre dem igen.`);
       const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
       renderHero(total, !reduce);
-      const replay = () => renderHero(totalStars(kidParam), !reduce);
-      heroEl.addEventListener("click", replay);
-      heroEl.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); replay(); }
-      });
     }
+    const replay = () => renderHero(totalStars(kidParam), !matchMedia("(prefers-reduced-motion: reduce)").matches);
+    heroEl.addEventListener("click", replay);
+    heroEl.addEventListener("keydown", e => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); replay(); }
+    });
+    window.addEventListener("kidsgames:player", refreshPlayer);
+    refreshPlayer();

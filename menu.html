@@ -12,6 +12,7 @@
   <meta name="apple-mobile-web-app-title" content="Kidsgames">
   <title>Kidsgames</title>
   <link rel="stylesheet" href="app/menu.css">
+  <style>.who:focus { outline: 5px solid #ffdc38; outline-offset: -6px; }</style>
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -635,7 +636,7 @@
       <button class="menu-item" id="sound-toggle" type="button">🔊 Lyd: til</button>
       <button class="menu-item danger" id="reset" type="button">🗑️ Nulstil stjerner</button>
       <p class="offline-status" id="offline-status" aria-live="polite"></p>
-      <p class="version" id="version">Version 3.1.4</p>
+      <p class="version" id="version">Version 3.1.5</p>
     </div>
   </div>
 
@@ -654,6 +655,53 @@
     <button type="button" class="download" id="help-close">Luk</button>
   </dialog>
 
+  <script>
+    // Spillervalg skal fungere, også mens de eksterne scripts hentes.
+    (() => {
+      const byId = id => document.getElementById(id);
+      const players = [...document.querySelectorAll(".who")];
+      const names = { ari: "🦁 Ari", riyana: "👸 Riyana" };
+      const current = () => new URLSearchParams(location.search).get("barn");
+      function showPlayer() {
+        const id = current();
+        const active = Object.prototype.hasOwnProperty.call(names, id);
+        byId("choose").hidden = active;
+        for (const key of ["games","footer-note","home-link"]) byId(key).hidden = !active;
+        byId("page-title").textContent = active ? names[id] : "Kidsgames";
+        byId("page-subtitle").textContent = active ? "Hvad har du lyst til at spille?" : "Hvem skal spille?";
+        document.title = active ? "Kidsgames — " + names[id].split(" ")[1] : "Kidsgames";
+        for (const card of document.querySelectorAll("[data-for]"))
+          card.hidden = !active || !card.dataset.for.split(" ").includes(id);
+        byId("star-hero").hidden = true;
+        window.dispatchEvent(new Event("kidsgames:player"));
+        if (document.body.classList.contains("dpad"))
+          (active ? document.querySelector(".game:not([hidden])") : players[0])?.focus();
+      }
+      for (const link of [...players,byId("home-link")]) link.addEventListener("click", e => {
+        if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button !== 0) return;
+        history.pushState(null, "", link.href);
+        e.preventDefault();
+        showPlayer();
+        window.scrollTo(0,0);
+      });
+      window.addEventListener("popstate",showPlayer);
+      showPlayer();
+      if (!byId("choose").hidden && /Chromecast|Android TV|Google TV|SMART-TV/i.test(navigator.userAgent)) {
+        document.body.classList.add("dpad");
+        players[0].focus();
+      }
+      window.addEventListener("keydown", e => {
+        if (window.Topbar || byId("choose").hidden) return;
+        if (["ArrowLeft","ArrowRight"].includes(e.key)) {
+          e.preventDefault();
+          players[Number(e.key === "ArrowRight")].focus();
+        } else if (["Enter","Select","Accept"].includes(e.key) || e.keyCode === 23) {
+          e.preventDefault();
+          if (!e.repeat) (players.includes(document.activeElement) ? document.activeElement : players[0]).click();
+        }
+      });
+    })();
+  </script>
   <script src="shared/topbar.js"></script>
   <script src="app/settings.js"></script>
   <script src="app/menu.js"></script>

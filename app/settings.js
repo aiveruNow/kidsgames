@@ -5,6 +5,9 @@
     let installEvent = null;
 
     if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+      const saveAudio = () => navigator.serviceWorker.controller?.postMessage("gem-lyd");
+      navigator.serviceWorker.addEventListener("controllerchange", saveAudio);
+      navigator.serviceWorker.ready.then(reg => reg.active?.postMessage("gem-lyd"));
       navigator.serviceWorker.register("sw.js").catch(() => {});
     }
 
@@ -53,7 +56,7 @@
           });
           statusEl.textContent = cached >= total
             ? "✅ Klar til at spille uden net."
-            : `⚠️ Kun ${cached} af ${total} filer er gemt. Tjek, at alle filer er uploadet, og genindlæs siden.`;
+            : `${cached} af ${total} filer gemt til offline. Du kan spille med net imens.`;
         } catch {
           statusEl.textContent = "⚠️ Kunne ikke gøre klar til offline.";
         }
