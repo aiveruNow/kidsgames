@@ -319,6 +319,9 @@
     const ctx = cv.getContext("2d");
     let SW = 0;
     let SH = 0;
+    // TV-browsere kan rapportere DPR 2 selv på Chromecast HD.
+    const tvMode = qs.has("tv") ? qs.get("tv") !== "0" :
+      /Chromecast|Android TV|Google TV|SMART-TV/i.test(navigator.userAgent);
     let DPR = 1;
     let u = 1;
     let WV = 110; // synlig bredde i enheder
@@ -365,7 +368,7 @@
       const visibleBottom = vv ? vv.offsetTop + vv.height : window.innerHeight;
       const h = Math.floor(Math.min(stage.clientHeight, visibleBottom - stage.getBoundingClientRect().top));
       if (!w || h < 80) return;
-      DPR = Math.min(2, window.devicePixelRatio || 1);
+      DPR = tvMode ? Math.min(1, 1280 / w, 720 / h) : Math.min(2, window.devicePixelRatio || 1);
       cv.style.height = `${h}px`;
       if (cv.width !== Math.round(w * DPR) || cv.height !== Math.round(h * DPR)) { cv.width = Math.round(w * DPR); cv.height = Math.round(h * DPR); }
       SW = w;
@@ -1548,7 +1551,16 @@
     }
 
     let last = performance.now();
+    let fpsStart = 0, frames = 0, fps = 0;
     function frame(now) {
+      if (debugOn && screen === "play") {
+        if (!fpsStart || now - last > 1000) { fpsStart = now; frames = 0; fps = 0; }
+        else if (++frames && now - fpsStart >= 1000) {
+          fps = Math.round(frames * 1000 / (now - fpsStart));
+          frames = 0;
+          fpsStart = now;
+        }
+      } else fpsStart = 0;
       const dt = Math.min(.05, (now - last) / 1000);
       last = now;
       if (screen === "play" && !SW) resize();
@@ -2161,6 +2173,7 @@
       const sr = stage.getBoundingClientRect();
       const cr = cv.getBoundingClientRect();
       return [
+        `${tvMode ? "TV" : "Standard"} | canvas ${cv.width}x${cv.height} | ${fps || "…"} FPS`,
         `cache: ${cacheName || "?"}`,
         `inner ${innerWidth}x${innerHeight}  screen ${window.screen.width}x${window.screen.height}  dpr ${devicePixelRatio}`,
         `vv ${vv ? `${Math.round(vv.width)}x${Math.round(vv.height)} top ${Math.round(vv.offsetTop)} scale ${vv.scale}` : "-"}`,
