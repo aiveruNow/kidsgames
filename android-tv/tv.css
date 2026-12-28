@@ -42,3 +42,19 @@ body #fauna {padding-bottom:5vh}
 #fauna .fn-tegn li {font-size:.87em;padding:.35em .65em;gap:.3em}
 #fauna .fn-tegn li::before {width:1.15em;height:1.15em;font-size:.9em}
 #fauna .fn-tip {font-size:.9em;padding:.55em .75em;line-height:1.25}
+
+/* The word round has at most two new words and two review words. Keep them
+   in one row so focusing the start button never scrolls the title away. */
+#meet .card { width:100%; max-height:100%; padding:2.4vh 2vw; gap:1.35vh; border-radius:3vh }
+#meet .card > * { flex-shrink:0 }
+#meet .eyebrow { font-size:2vh; line-height:1.15 }
+#meetTitle { font-size:4.7vh; line-height:1.12 }
+#meetCards { flex-wrap:nowrap; gap:1.25vw; padding:1vh 0 }
+#meetCards .mcard { flex:1 1 0; max-width:23vw; padding:1.5vh .65vw; border-radius:2.5vh; gap:.35vh }
+#meetCards .badge { font-size:2vh; margin:0; line-height:1.4 }
+#meetCards .pbox { width:min(100%,21vh); flex:none }
+#meetCards .t { font-size:3.85vh; line-height:1.45 }
+#meetCards .r,#meetCards .d { font-size:2.85vh; line-height:1.18; max-width:100%; overflow-wrap:anywhere }
+#meet .hintline,#meetNote { font-size:2.45vh; line-height:1.2 }
+#meetGo { min-height:8vh; font-size:3.2vh; padding:.7vh 3vh .7vh .9vh; gap:1.6vh }
+#meetGo .go-ico { width:6.4vh; height:6.4vh }
