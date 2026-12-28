@@ -64,6 +64,7 @@ final class ContentStore {
     }
     boolean updated(){return !active.files.equals(bundled);}
     String route(String id){return active.catalog.routes.get(id);}
+    boolean channel(String id){return active.catalog.channels.contains(id);}
     synchronized void reset() throws IOException {
         Files.deleteIfExists(new File(root,"active.json").toPath());
         active=new Snapshot(bundled,original);
@@ -89,7 +90,7 @@ final class ContentStore {
             return out.toByteArray();
         }
     }
-    private static byte[] get(String url,int max) throws IOException {
+    static byte[] get(String url,int max) throws IOException {
         HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();
         c.setRequestProperty("User-Agent","Kidsgames-TV");
         c.setUseCaches(false);

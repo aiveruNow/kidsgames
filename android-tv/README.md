@@ -1,4 +1,4 @@
-# Kidsgames TV 0.7
+# Kidsgames TV 0.8
 
 Android TV 8+ with System WebView. The APK includes an offline snapshot. Install over a build signed with the same private key to retain progress. Keep that key outside the repository. This preview package is for testing.
 
@@ -25,3 +25,7 @@ On Linux with JDK 17+, Android platform 35 and build-tools 35.0.0, ImageMagick, 
     TV_DEBUG_STORE="$HOME/kidsgames-debug.jks" bash android-tv/build.sh
 
 The host packer uses a checksum-pinned org.json jar. Set TV_JSON_JAR to an existing copy for offline builds. Without TV_DEBUG_STORE a temporary key is generated. The script runs update tests before packaging android-tv/build/Kidsgames-TV.apk.
+
+## TV 0.8 — YouTube
+
+The optional videos array in tv/catalog.json takes a section label and a public YouTube channel ID. The TV requests the latest Atom feed on opening the launcher, shows up to 15 items and loads thumbnails from i.ytimg.com. Content is not pre-reviewed. Only IDs returned by the configured channel feed may launch the separate online WebView. No video files are distributed. Offline games remain available. 0.7 clients ignore the row. The embedded player page in android-tv/player is packaged with Android. Set the Google child-directed designation for the application (https://support.google.com/policies/answer/9664901). Check playback, pausing and Back on actual TV hardware before distribution.

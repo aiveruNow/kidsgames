@@ -10,6 +10,7 @@ final class Catalog {
     static final String FILE="tv/catalog.json", HOME="tv/home/index.html";
     static final int MAX_BYTES=512*1024;
     private static final String ID="[a-z0-9][a-z0-9-]{0,79}";
+    final Set<String> channels=new HashSet<>();
     final Map<String,String> routes=new LinkedHashMap<>();
     private final Map<String,String> adapters=new HashMap<>();
     private final Set<String> required=new HashSet<>(Arrays.asList(FILE,HOME,"tv/home/menu.js",
@@ -24,6 +25,13 @@ final class Catalog {
         require(data.length<=MAX_BYTES,"Catalog too large");
         JSONObject json=new JSONObject(new String(data,UTF_8));
         require(json.getInt("schema")==1,"Unsupported TV catalog");
+        JSONArray videos=json.optJSONArray("videos");
+        if(videos!=null && videos.length()>0)required.add("tv/home/videos.js");
+        if(videos!=null)for(int i=0;i<videos.length();i++){
+            JSONObject row=videos.getJSONObject(i);
+            String channel=row.getString("channel");
+            require(channel.matches("UC[A-Za-z0-9_-]{22}")&&channels.add(channel)&&!row.getString("section").trim().isEmpty(),"Invalid channel");
+        }
         JSONArray shared=json.getJSONArray("shared");
         for(int i=0;i<shared.length();i++){
             String name=shared.getString(i);

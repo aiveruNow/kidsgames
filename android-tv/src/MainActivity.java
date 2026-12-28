@@ -12,13 +12,14 @@ public final class MainActivity extends Activity {
     private static final String ORIGIN = "https://appassets.androidplatform.net/";
     private WebView game;
     private boolean inMenu;
+    private final VideoFeed feed=new VideoFeed();
     private String lastGame="";
     private ContentStore store;
     private boolean busy;
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         try {
-            store=new ContentStore(new File(getFilesDir(),"content-7"),getAssets().open("bundled.json"),
+            store=new ContentStore(new File(getFilesDir(),"content-8"),getAssets().open("bundled.json"),
                 ContentStore.read(getAssets().open(Catalog.FILE),Catalog.MAX_BYTES));
         } catch(Exception e) { android.util.Log.w("Kidsgames","Using bundled content",e); }
         home();
@@ -102,10 +103,17 @@ public final class MainActivity extends Activity {
         }).start();
     }
 
-    private WebResourceResponse asset(WebResourceRequest r) {
+    private WebResourceResponse asset(WebResourceRequest r,boolean menu) {
         String path = r.getUrl().getPath();
         if (r.getUrl().toString().startsWith(ORIGIN) && path!=null && !path.contains("..")) {
             try {
+                if(menu && path.startsWith("/feed/") && store.channel(path.substring(6))){
+                    try{
+                        byte[] json=feed.load(path.substring(6));
+                        return new WebResourceResponse("application/json","UTF-8",200,"OK",
+                            Collections.singletonMap("Cache-Control","no-store"),new ByteArrayInputStream(json));
+                    }catch(Exception e){throw new IOException(e);}
+                }
                 String type=path.endsWith(".mp3")?"audio/mpeg":path.endsWith(".js")?"application/javascript":
                     path.endsWith(".css")?"text/css":"text/html";
                 String name=path.substring(1);
@@ -139,7 +147,7 @@ public final class MainActivity extends Activity {
     private void launch(String id) {
         if(store==null){notice("Kunne ikke åbne spilbiblioteket.");finish();return;}
         boolean menu=id==null;
-        String page=menu?Catalog.HOME+"?last="+lastGame:store.route(id);
+        String page=menu?Catalog.HOME+"?videos=1&last="+lastGame:store.route(id);
         if(page==null){notice("Spillet er ikke tilgængeligt.");return;}
         if(!menu)lastGame=id;
         dispose();
@@ -152,7 +160,8 @@ public final class MainActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(false);
         w.setWebViewClient(new WebViewClient(){
             @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
-                return asset(r);
+                if(menu && r.getUrl().toString().matches("https://i[.]ytimg[.]com/vi/[a-zA-Z0-9_-]{11}/mqdefault[.]jpg"))return null;
+                return asset(r,menu);
             }
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 if (r.isForMainFrame()) {
@@ -160,6 +169,12 @@ public final class MainActivity extends Activity {
                     v.post(() -> {
                         if (game != v) return;
                         if (menu && target.equals(ORIGIN+"update")) checkUpdate();
+                        else if(menu && target.startsWith(ORIGIN+"watch/")){
+                            String[] parts=target.substring((ORIGIN+"watch/").length()).split("/");
+                            if(parts.length==2 && store.channel(parts[0]) && feed.contains(parts[0],parts[1]))
+                                startActivity(new android.content.Intent(MainActivity.this,VideoActivity.class).putExtra("id",parts[1]));
+                            else notice("Videoen er ikke tilgængelig. Åbn forsiden igen.");
+                        }
                         else if(menu && target.startsWith(ORIGIN+"play/"))
                             launch(target.substring((ORIGIN+"play/").length()));
                         else if(!menu && (target.equals(ORIGIN+"home") || "/menu.html".equals(r.getUrl().getPath()))) home();

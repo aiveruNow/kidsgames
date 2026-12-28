@@ -20,6 +20,7 @@ mkdir "$host"
 java -m jdk.compiler/com.sun.tools.javac.Main -cp "$json" -d "$host" android-tv/src/{Catalog,ContentStore}.java android-tv/tools/Pack.java android-tv/tests/*.java
 java -cp "$host:$json" dk.kidsgames.tv.preview.Pack "$out/assets"
 java -cp "$host:$json" dk.kidsgames.tv.preview.UpdateTest "$out/assets"
+cp android-tv/player/index.html "$out/assets/player.html"
 "$bt/aapt2" compile --dir "$out/res" -o "$out/res.zip"
 "$bt/aapt2" link -I "$jar" --manifest android-tv/AndroidManifest.xml -A "$out/assets" -0 mp3 -o "$out/app.apk" "$out/res.zip"
 java -m jdk.compiler/com.sun.tools.javac.Main -source 8 -target 8 -bootclasspath "$jar:$bt/core-lambda-stubs.jar" -d "$out/classes" android-tv/src/*.java

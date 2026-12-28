@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="da"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+body{margin:0;background:#080e17;color:white;font:2.1vw sans-serif;display:grid;place-items:center;height:100vh;text-align:center}
+iframe{position:fixed;inset:0;border:0;width:100%;height:100%}
+strong{color:#61eed2;display:block;margin-bottom:1em}
+</style>
+<main><strong>Tamil Kids Videos</strong><span>Åbner YouTube …</span></main>
+<div id="screen"></div>
+<script>
+let player,ready=false,failed=false,visible=true;
+const timeout=setTimeout(()=>fail('Tjek internetforbindelsen.'),22000);
+function fail(reason){
+ if(failed)return;
+ failed=true;clearTimeout(timeout);
+ document.querySelectorAll('iframe').forEach(frame=>frame.remove());
+ document.querySelector('main').hidden=false;
+ document.querySelector('span').textContent=reason+' Tryk OK for at prøve igen eller Tilbage for at lukke.';
+}
+function remote(key){
+ if(key==='pause')visible=false;
+ if(key==='resume')visible=true;
+ if(failed){if(key==='toggle')location.href='https://retry.invalid/';return}
+ if(!ready)return;
+ const state=player.getPlayerState();
+ if(key==='toggle')key=state===1||state===3?'pause':'play';
+ if(key==='pause')player.pauseVideo();
+ if(key==='play'&&visible)player.playVideo();
+ if(key==='left'||key==='right')player.seekTo(Math.max(0,player.getCurrentTime()+(key==='right'?10:-10)),true);
+}
+function onYouTubeIframeAPIReady(){
+ if(failed)return;
+ player=new YT.Player('screen',{
+  videoId:'__VIDEO_ID__',width:'100%',height:'100%',
+  playerVars:{origin:location.origin,playsinline:1,rel:0,fs:0,controls:1},
+  events:{
+   onReady(){ready=true;document.querySelector('main').hidden=true;if(visible)player.playVideo()},
+   onStateChange(e){
+    if(e.data===1||e.data===2||e.data===5)clearTimeout(timeout);
+    if(e.data===1&&!visible)player.pauseVideo();
+   },
+   onAutoplayBlocked(){clearTimeout(timeout)},
+   onError(e){fail([101,150].includes(e.data)?'Kanalen tillader ikke afspilning her.':'YouTube kunne ikke afspille videoen ('+e.data+').')}
+  }
+ });
+}
+</script>
+<script src="https://www.youtube.com/iframe_api" onerror="fail('YouTube kunne ikke åbnes.')"></script>
+</html>

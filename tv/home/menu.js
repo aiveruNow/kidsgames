@@ -78,6 +78,7 @@ function render(catalog){
  for(const [label,games] of groups){
    for(let i=0;i<games.length;i+=5)addRow(label,games.slice(i,i+5));
  }
+ if(params.get("videos")==="1" && typeof addVideos==="function") (catalog.videos||[]).forEach(addVideos);
  let preview=0;
  for(const group of catalog.previews){
    const items=group.titles.map(title=>({title,preview:preview++%art.length}));
@@ -113,6 +114,8 @@ document.addEventListener('keydown',e=>{
  const at=r=>rows[r][Math.min(column,rows[r].length-1)];
  if(k==='ArrowUp')select(row===0?0:at(row-1));
  if(k==='ArrowDown' && rows[row+1])select(at(row+1));
+ if(k==='ArrowLeft' && column===0)rows[row].shiftVideo?.(-1);
+ if(k==='ArrowRight' && column===rows[row].length-1)rows[row].shiftVideo?.(1);
  if(k==='ArrowLeft' && column>0)select(index-1);
  if(k==='ArrowRight' && column<rows[row].length-1)select(index+1);
 });
