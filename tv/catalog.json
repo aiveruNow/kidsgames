@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "shared": ["topbar.js", "synth.js", "princess/", "tamil-words/"],
+  "featured": "hej-banan",
+  "games": [
+    {"id":"hej-banan", "title":"Hej Banan", "query":"barn=ari", "adapter":"banan"},
+    {"id":"prinsesse-laer-tallene", "title":"Lær tallene", "section":"Prinsesse Riyana", "query":"barn=riyana&start=1", "adapter":"riyana", "art":"numbers"},
+    {"id":"prinsesse-find-tallet", "title":"Find tallet", "section":"Prinsesse Riyana", "query":"barn=riyana&start=1", "adapter":"riyana", "art":"balloons"},
+    {"id":"prinsesse-hvor-mange", "title":"Hvor mange?", "section":"Prinsesse Riyana", "query":"barn=riyana&start=1", "adapter":"riyana", "art":"stars"},
+    {"id":"prinsesse-smykkeskrinet", "title":"Smykkeskrinet", "section":"Prinsesse Riyana", "query":"barn=riyana&start=1", "adapter":"riyana", "art":"chest"}
+  ],
+  "previews": [
+    {"section":"Gå på opdagelse", "titles":["Dyr og natur","Eventyrspil","Verden rundt","Kreativitet","Godnathistorier"]},
+    {"section":"Lær noget nyt", "titles":["Matematik","Lær at læse","Lær tamilsk","Lær engelsk","Hjernegymnastik"]},
+    {"section":"Flere spil", "titles":["Fortsæt med at spille","Anbefalet til dig","Populære spil","Nyt indhold","Spil sammen"]}
+  ]
+}

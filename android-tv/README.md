@@ -1,22 +1,27 @@
-# Kidsgames TV 0.6
+# Kidsgames TV 0.7
 
-Android TV 8.0+ (API 26), with an installed Android System WebView. The APK bundles Hej Banan, all four Riyana games and offline recordings. Saves are local to the app. Internet access is used for optional GitHub updates.
+Android TV 8+ with System WebView. The APK includes an offline snapshot. Install over a build signed with the same private key to retain progress. Keep that key outside the repository. This preview package is for testing.
 
-Use the D-pad and OK. Down from Spil opens the Riyana row. Back returns to the selected game. The remaining categories are previews. Only the 0.6+ launcher requests the Riyana row so earlier versions still work.
+## Add a game without rebuilding Android
 
-## Build a test APK
+1. Put a self-contained game in `games/my-game/index.html`. Use lowercase slugs, relative URLs and local assets. Implement D-pad and Enter. Back returns home unless `window.tvBack()` handles an internal screen and returns true. A home button can navigate to `/home`.
+2. Add an entry to the games array in `tv/catalog.json`, for example
+   `{"id":"my-game","title":"Mit spil","section":"Matematik","cover":"cover.webp"}`.
+   The optional cover lives beside index.html. Matching sections are grouped in catalog order. Rows wrap after five games. The previews array is for placeholder categories.
+3. For shared files add names or trailing-slash directories relative to shared/ in the shared array. Optional adapter names load tv/adapters/NAME.js and matching CSS if present. Use lowercase closing head and body tags for injection. Optional query supports simple key=value pairs. tv=1 is automatic.
+4. Test locally, then commit the files together to main. Select Opdater. The TV only fetches changed content. Native changes and new schema versions require a new APK.
 
-On Linux with JDK 17, Android SDK platform 35, build-tools 35.0.0, ImageMagick 6, DejaVu Sans and zip, set ANDROID_HOME and run from the project root:
+## Layout and limits
+
+- tv/home contains the launcher markup, navigation, style and artwork. The custom Hej Banan banner and animal art use the original game resources.
+- android-tv/src contains the native shell, shared catalog rules and atomic update store. android-tv/tools packages the same paths. android-tv/tests exercises offline recovery. Legacy catalog.html, tv.js, tv.css and riyana.js at the android-tv root remain for older clients.
+- Use ASCII filenames with letters, digits, hyphens and underscores plus a single supported extension (see Catalog.safe). Up to 16 MiB per file, 256 MiB total, 512 KiB catalog and 8 MB complete Git tree response. All published games install together. Games share a WebView origin and storage. Only publish trusted code. Restrict write access to main. Git blob IDs check integrity against GitHub over HTTPS, with no independent release signature.
+- Updates stage files by blob ID and atomically replace the active index. Gendan resets content to the APK snapshot and preserves local game storage. File checks cannot catch all runtime errors.
+
+## Build
+
+On Linux with JDK 17+, Android platform 35 and build-tools 35.0.0, ImageMagick, DejaVu Sans, curl and zip, set ANDROID_HOME and run from the project root
 
     TV_DEBUG_STORE="$HOME/kidsgames-debug.jks" bash android-tv/build.sh
-    adb install -r android-tv/build/Kidsgames-TV.apk
 
-Keep the debug keystore outside Git. Only use it for testing. Without TV_DEBUG_STORE the script creates a temporary signing key for each build. Switching keys requires uninstalling the previous prototype, which erases local progress. Do not use this key or package ID for Play releases.
-
-For a Chromecast, transfer the APK to the TV and open it with a file manager, or use ADB from a paired computer. The app appears under Kidsgames TV. No web deployment is needed.
-
-## TV 0.4 – GitHub content updates
-
-Select Opdater on the home screen and confirm the download. The app reads the public Git tree for main using the GitHub API and fetches changed assets from raw.githubusercontent.com at that commit only. It checks Git blob IDs, switches the local index after all downloads succeed and preserves the WebView storage origin. No GitHub account or token is needed on the TV. The API can rate-limit frequent checks. Offline play uses the latest installed files.
-
-Push TV content only from trusted sources. Treat write access to main as permission to publish executable web content. The trust boundary is GitHub HTTPS and repository permissions. There is no independent release signature for these files. Keep the existing paths, the update control, and the HTML entry points compatible. The client supports the TV catalog, TV CSS/JS, Hej Banan, the four Riyana games, their TV adapter and shared scripts and Tamil vocabulary, up to 32 MiB. A new APK is required for Java, permissions, native integration or changing this content scope. Gendan in the update dialog resets the bundled content without clearing local game data.
+The host packer uses a checksum-pinned org.json jar. Set TV_JSON_JAR to an existing copy for offline builds. Without TV_DEBUG_STORE a temporary key is generated. The script runs update tests before packaging android-tv/build/Kidsgames-TV.apk.

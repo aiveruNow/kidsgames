@@ -12,14 +12,14 @@ public final class MainActivity extends Activity {
     private static final String ORIGIN = "https://appassets.androidplatform.net/";
     private WebView game;
     private boolean inMenu;
-    private String princess = "";
-    private static final String GAMES = "laer-tallene|find-tallet|hvor-mange|smykkeskrinet";
+    private String lastGame="";
     private ContentStore store;
     private boolean busy;
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         try {
-            store=new ContentStore(new File(getFilesDir(),"content-6"),getAssets().open("bundled.json"));
+            store=new ContentStore(new File(getFilesDir(),"content-7"),getAssets().open("bundled.json"),
+                ContentStore.read(getAssets().open(Catalog.FILE),Catalog.MAX_BYTES));
         } catch(Exception e) { android.util.Log.w("Kidsgames","Using bundled content",e); }
         home();
     }
@@ -38,7 +38,7 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private void home() { launch(true, false); }
+    private void home() { launch(null); }
 
     private void notice(String text) { Toast.makeText(this,text,Toast.LENGTH_LONG).show(); }
     private void checkUpdate() {
@@ -112,13 +112,13 @@ public final class MainActivity extends Activity {
                 if (name.endsWith(".png")) type="image/png";
                 if (name.endsWith(".webp")) type="image/webp";
                 if (name.endsWith(".svg")) type="image/svg+xml";
-                InputStream in=store==null?null:store.override(name);
-                if(in==null) in=getAssets().open(name);
-                if (name.startsWith("games/prinsesse-") && name.endsWith("/index.html")) {
-                    String html=new String(ContentStore.read(in,1024*1024),"UTF-8");
-                    in=new ByteArrayInputStream(html.replace("</body>","<script src='../../riyana.js'></script></body>").getBytes("UTF-8"));
-                }
-                if (!type.equals("audio/mpeg")) return new WebResourceResponse(type,"UTF-8",in);
+                if(name.endsWith(".json"))type="application/json";
+                if(name.endsWith(".jpg")||name.endsWith(".jpeg"))type="image/jpeg";
+                if(name.endsWith(".woff2"))type="font/woff2";
+                if(name.endsWith(".wav"))type="audio/wav";
+                if(name.endsWith(".ogg"))type="audio/ogg";
+                InputStream in=store.open(name,getAssets()::open);
+                if (!type.startsWith("audio/")) return new WebResourceResponse(type,"UTF-8",in);
                 int length=in.available();
                 Map<String,String> headers=new HashMap<>();
                 headers.put("Accept-Ranges","bytes");
@@ -136,7 +136,12 @@ public final class MainActivity extends Activity {
         }
         return new WebResourceResponse("text/plain","UTF-8",404,"Not Found",null,null);
     }
-    private void launch(boolean menu, boolean debug) {
+    private void launch(String id) {
+        if(store==null){notice("Kunne ikke åbne spilbiblioteket.");finish();return;}
+        boolean menu=id==null;
+        String page=menu?Catalog.HOME+"?last="+lastGame:store.route(id);
+        if(page==null){notice("Spillet er ikke tilgængeligt.");return;}
+        if(!menu)lastGame=id;
         dispose();
         inMenu = menu;
         WebView w = new WebView(this); game=w;
@@ -155,23 +160,16 @@ public final class MainActivity extends Activity {
                     v.post(() -> {
                         if (game != v) return;
                         if (menu && target.equals(ORIGIN+"update")) checkUpdate();
-                        else if (menu && target.startsWith(ORIGIN+"riyana/") &&
-                                 target.substring((ORIGIN+"riyana/").length()).matches(GAMES)) {
-                            princess=r.getUrl().getLastPathSegment();
-                            launch(false,false);
-                        }
-                        else if (menu && (target.equals(ORIGIN+"play") || target.equals(ORIGIN+"fps"))) {
-                            princess="";
-                            launch(false, target.endsWith("/fps"));
-                        } else if (!menu && "/menu.html".equals(r.getUrl().getPath())) home();
+                        else if(menu && target.startsWith(ORIGIN+"play/"))
+                            launch(target.substring((ORIGIN+"play/").length()));
+                        else if(!menu && (target.equals(ORIGIN+"home") || "/menu.html".equals(r.getUrl().getPath()))) home();
                     });
                 }
                 return true;
             }
         });
         setContentView(w); w.requestFocus();
-        w.loadUrl(menu ? ORIGIN+"catalog.html?riyana="+princess :
-            !princess.isEmpty() ? ORIGIN+"games/prinsesse-"+princess+"/index.html?barn=riyana&tv=1&start=1" : ORIGIN+"games/hej-banan/index.html?barn=ari&tv=1"+(debug?"&debug=1":""));
+        w.loadUrl(ORIGIN+page);
     }
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
         int k=e.getKeyCode();
@@ -193,16 +191,7 @@ public final class MainActivity extends Activity {
                 result -> { if (game == w && !"true".equals(result)) finish(); });
             return;
         }
-        if (!princess.isEmpty()) {
-            w.evaluateJavascript("window.riyanaBack && window.riyanaBack()",
-                result->{if(w==game && !"true".equals(result))home();});
-            return;
-        }
-        w.evaluateJavascript("(()=>{const q=s=>document.querySelector(s);"+
-            "if(q('.tb-panel:not([hidden])')){Topbar.closeMenu();return true;}"+
-            "if(q('#quiz:not([hidden])')){q('#playBack').click();return true;}"+
-            "if(q('#home:not([hidden])')&&!q('.overlay:not([hidden])'))return false;"+
-            "return !document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));})()",
+        w.evaluateJavascript("window.tvBack && window.tvBack()",
             result->{if(w==game && !"true".equals(result))home();});
     }
     private void dispose() {
