@@ -29,7 +29,7 @@ aside{background:linear-gradient(150deg,var(--c),#14233b 82%);border:1px solid #
 aside svg.icon{width:6vw;height:6vw}aside h2{margin:.8vw 0}aside h1{font-size:4vw;margin:1.3vw 0 2.4vw}
 </style>
 <main>
-<header><div>Kids<span>games</span></div><small>TV &nbsp; / &nbsp; 0.3</small></header>
+<header><div>Kids<span>games</span></div><small>TV &nbsp; / &nbsp; 0.4</small></header>
 <section class="hero">
 <svg class="art" viewBox="0 0 914 180" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
 <defs>
@@ -62,7 +62,7 @@ aside svg.icon{width:6vw;height:6vw}aside h2{margin:.8vw 0}aside h1{font-size:4v
 <path fill="url(#fade)" d="M0 0H914V180H0Z"/>
 </svg>
 <div class="info"><b>SPIL NU</b><h1>Hej <span>Banan</span></h1><p>Sving fra træ til træ, og lær tamilske ord.</p>
-<div class="row"><button id="play">▶　Spil</button><button id="fps">Spil med FPS</button></div></div>
+<div class="row"><button id="play">▶　Spil</button><button id="fps">Spil med FPS</button><button id="update">↻ Opdater</button></div></div>
 </section>
 <h2>Kategorier</h2><div id="tiles"></div>
 <footer>◀ ▲ ▼ ▶　Vælg　 <strong>OK</strong> Åbn <span>↶　Tilbage</span></footer>
@@ -91,7 +91,7 @@ const entries = [
  ['Godnathistorier',0,'M16 3A13 13 0 1 0 29 19Q11 24 16 3ZM24 3v9M20 7h8']
 ];
 const $=id=>document.getElementById(id);
-const buttons=[$('play'),$('fps')];
+const buttons=[$('play'),$('fps'),$('update')];
 let index=0, column=0;
 function select(n){
  index=n;
@@ -100,8 +100,8 @@ function select(n){
 function openCategory(i){
  const [title,c]=entries[i];
  $('name').textContent=title;
- $('picture').replaceChildren(buttons[i+2].firstElementChild.cloneNode(true));
- $('shade').style.cssText=buttons[i+2].style.cssText;
+ $('picture').replaceChildren(buttons[i+3].firstElementChild.cloneNode(true));
+ $('shade').style.cssText=buttons[i+3].style.cssText;
  $('shade').hidden=false;
  $('return').focus();
 }
@@ -120,10 +120,11 @@ entries.forEach(([title,c,path],i)=>{
  const shape=path.length>3 ? '<path d="'+path+'"/>' :
  '<text x="16" y="23" text-anchor="middle" fill="currentColor" stroke="none" font-size="21">'+path+'</text>';
  btn.innerHTML='<svg class="icon" viewBox="0 0 32 32" aria-hidden="true">'+shape+'</svg>'+title;
- btn.onclick=()=>{index=i+2;openCategory(i)};
+ btn.onclick=()=>{index=i+3;openCategory(i)};
  $('tiles').append(btn);
  buttons.push(btn);
 });
+$('update').onclick=()=>{location.href='/update'};
 buttons.slice(0,2).forEach(btn=>btn.onclick=()=>{localStorage.setItem('tvLast',btn.id);location.href='/'+btn.id});
 buttons.forEach((b,i)=>b.onfocus=()=>{index=i});
 document.addEventListener('keydown',e=>{
@@ -136,15 +137,15 @@ document.addEventListener('keydown',e=>{
    return;
  }
  if(!$('shade').hidden)return;
- const hero=index<2, col=hero?index:(index-2)%5;
+ const hero=index<3, col=hero?index:(index-3)%5;
  if(k==='ArrowLeft' && col>0)select(index-1);
- if(k==='ArrowRight' && col<(hero?1:4))select(index+1);
+ if(k==='ArrowRight' && col<(hero?2:4))select(index+1);
  if(k==='ArrowUp' && !hero){
    column=col;
-   select(index<7?(col===0?0:1):index-5);
+   select(index<8?Math.min(col,2):index-5);
  }
  if(k==='ArrowDown'){
-   if(hero)select(index===0?2:2+Math.max(1,column));
+   if(hero)select(index===2?3+Math.max(2,column):index+3);
    else if(index+5<buttons.length)select(index+5);
  }
 });

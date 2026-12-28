@@ -1,6 +1,8 @@
 package dk.kidsgames.tv.preview;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.widget.Toast;
 import android.os.Bundle;
 import android.view.*;
 import android.webkit.*;
@@ -11,8 +13,13 @@ public final class MainActivity extends Activity {
     private static final String ORIGIN = "https://appassets.androidplatform.net/";
     private WebView game;
     private boolean inMenu;
+    private ContentStore store;
+    private boolean busy;
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        try {
+            store=new ContentStore(new File(getFilesDir(),"content-4"),getAssets().open("bundled.json"));
+        } catch(Exception e) { android.util.Log.w("Kidsgames","Using bundled content",e); }
         home();
     }
     @Override public void onWindowFocusChanged(boolean focused) {
@@ -32,13 +39,80 @@ public final class MainActivity extends Activity {
 
     private void home() { launch(true, false); }
 
+    private void notice(String text) { Toast.makeText(this,text,Toast.LENGTH_LONG).show(); }
+    private void checkUpdate() {
+        if (busy) return;
+        if (store==null) { notice("Opdatering er ikke tilgængelig. Prøv at genstarte appen."); return; }
+        busy=true;
+        AlertDialog loading=new AlertDialog.Builder(this).setTitle("GitHub")
+            .setMessage("Leder efter opdateringer …").setCancelable(false).show();
+        new Thread(()->{
+            try {
+                ContentStore.Plan plan=store.check();
+                runOnUiThread(()->{
+                    busy=false;
+                    if(isFinishing() || isDestroyed()) return;
+                    loading.dismiss();
+                    boolean same=plan.changed.isEmpty();
+                    AlertDialog.Builder dialog=new AlertDialog.Builder(this).setTitle("Opdater spil og menu");
+                    if(same) dialog.setMessage("Du har det nyeste indhold.").setPositiveButton("OK",null);
+                    else dialog.setMessage("Filer med ændringer: "+plan.changed.size()+"  ·  "+
+                        Math.max(1,(plan.bytes+1023)/1024)+" KB\nDine stjerner bliver gemt.")
+                        .setNegativeButton("Annuller",null).setPositiveButton("Opdater",(d,i)->install(plan));
+                    if(store.updated()) dialog.setNeutralButton("Gendan",(d,i)->restore());
+                    dialog.show();
+                });
+            } catch(Exception error) { failed(loading,error); }
+        }).start();
+    }
+    private void restore() {
+        new AlertDialog.Builder(this).setTitle("Gendan indhold?")
+          .setMessage("Brug spillet og menuen fra den installerede app. Du beholder dine stjerner.")
+          .setNegativeButton("Annuller",null).setPositiveButton("Gendan",(d,i)->{
+              try { store.reset(); home(); } catch(IOException e) { notice("Kunne ikke gendanne."); }
+          }).show();
+    }
+    private void failed(AlertDialog loading, Exception error) {
+        android.util.Log.w("Kidsgames","Update failed",error);
+        runOnUiThread(()->{
+            busy=false;
+            if(isFinishing() || isDestroyed()) return;
+            loading.dismiss();
+            AlertDialog.Builder dialog=new AlertDialog.Builder(this).setTitle("Kunne ikke opdatere")
+                .setMessage("Det nuværende spil er stadig klar. Tjek nettet, og prøv igen senere.")
+                .setPositiveButton("OK",null);
+            if(store.updated()) dialog.setNeutralButton("Gendan",(d,i)->restore());
+            dialog.show();
+        });
+    }
+    private void install(ContentStore.Plan plan) {
+        busy=true;
+        AlertDialog progress=new AlertDialog.Builder(this).setTitle("Opdaterer")
+            .setMessage("Henter og kontrollerer spilfiler …").setCancelable(false).show();
+        new Thread(()->{
+            try {
+                store.install(plan);
+                runOnUiThread(()->{
+                    busy=false;
+                    if(isFinishing() || isDestroyed()) return;
+                    progress.dismiss(); home(); notice("Indholdet er opdateret.");
+                });
+            } catch(Exception error) { failed(progress,error); }
+        }).start();
+    }
+
     private WebResourceResponse asset(WebResourceRequest r) {
         String path = r.getUrl().getPath();
         if (r.getUrl().toString().startsWith(ORIGIN) && path!=null && !path.contains("..")) {
             try {
                 String type=path.endsWith(".mp3")?"audio/mpeg":path.endsWith(".js")?"application/javascript":
                     path.endsWith(".css")?"text/css":"text/html";
-                InputStream in=getAssets().open(path.substring(1));
+                String name=path.substring(1);
+                if (name.endsWith(".png")) type="image/png";
+                if (name.endsWith(".webp")) type="image/webp";
+                if (name.endsWith(".svg")) type="image/svg+xml";
+                InputStream in=store==null?null:store.override(name);
+                if(in==null) in=getAssets().open(name);
                 if (!type.equals("audio/mpeg")) return new WebResourceResponse(type,"UTF-8",in);
                 int length=in.available();
                 Map<String,String> headers=new HashMap<>();
@@ -75,7 +149,8 @@ public final class MainActivity extends Activity {
                     String target = r.getUrl().toString();
                     v.post(() -> {
                         if (game != v) return;
-                        if (menu && (target.equals(ORIGIN+"play") || target.equals(ORIGIN+"fps")))
+                        if (menu && target.equals(ORIGIN+"update")) checkUpdate();
+                        else if (menu && (target.equals(ORIGIN+"play") || target.equals(ORIGIN+"fps")))
                             launch(false, target.endsWith("/fps"));
                         else if (!menu && "/menu.html".equals(r.getUrl().getPath())) home();
                     });
@@ -88,6 +163,10 @@ public final class MainActivity extends Activity {
     }
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
         int k=e.getKeyCode();
+        if (inMenu && !busy && store!=null && store.updated() && k==KeyEvent.KEYCODE_MENU) {
+            if(e.getAction()==KeyEvent.ACTION_UP) restore();
+            return true;
+        }
         if(game!=null && (k==KeyEvent.KEYCODE_DPAD_CENTER || k==KeyEvent.KEYCODE_BUTTON_A)) {
             return super.dispatchKeyEvent(new KeyEvent(e.getDownTime(),e.getEventTime(),e.getAction(),
                 KeyEvent.KEYCODE_ENTER,e.getRepeatCount(),e.getMetaState(),e.getDeviceId(),e.getScanCode(),e.getFlags(),e.getSource()));
