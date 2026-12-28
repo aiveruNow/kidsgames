@@ -1,0 +1,44 @@
+/* Keep controls inside the TV safe area while the scenery stays edge to edge. */
+html:root { --tb-h:12vh; --edge:5vw }
+body .tb {padding:4vh var(--edge) .6vh}
+.tb .tb-btn {width:6.8vh;height:6.8vh;min-width:0;min-height:0;font-size:4vh;padding:0}
+.tb .tb-panel {right:var(--edge);max-height:80vh}
+body .hud {left:var(--edge);right:var(--edge)}
+body .overlay, body .app {padding:calc(var(--tb-h) + 1vh) var(--edge) 5vh}
+body #fauna {padding-bottom:5vh}
+#fauna .card.fauna {width:100%;height:100%;border-radius:3vh}
+#fauna .fn-foot {padding:1vh 2vh}
+#fauna .fn-foot .btn,#fauna #fnPick {min-height:7.6vh;height:7.6vh;padding:0 2vh;font-size:3.1vh}
+#fauna .go-ico {width:5.7vh;height:5.7vh}
+#fauna .detail .fn-head {padding:1.2vh 2vh 0;display:block}
+#fauna .detail .fn-top {display:none}
+#fauna .detail .fn-head h2 {font-size:3.8vh;text-align:left}
+#fauna .detail .fn-body {padding:1.2vh 2vh 1.5vh}
+#fauna .fn-detail {
+  padding:0;height:100%;gap:1.3vh 2.5vh;animation:none;
+  grid-template-columns:38% minmax(0,1fr);
+  grid-template-rows:minmax(0,1fr) auto;
+  align-items:stretch;
+}
+#fauna .fn-hero {grid-area:1/1;position:relative;aspect-ratio:auto;height:100%;max-height:none;min-height:0;border-radius:2.6vh}
+#fauna .fn-hbtn {min-height:5vh;padding:.4vh 1.3vh;font-size:2.1vh}
+#fauna .fn-nav {width:7vh;height:7vh;font-size:4.7vh}
+#fauna #fnCount {font-size:2vh;min-height:5vh}
+#fauna .fn-stats {grid-area:2/1;gap:.8vh}
+#fauna .fn-stat {padding:1vh;border-radius:1.5vh}
+#fauna .fn-stat small {font-size:1.85vh;letter-spacing:.04em}
+#fauna .fn-stat b {font-size:2.25vh}
+#fauna .fn-info {grid-area:1/2/3/3;min-height:0;grid-template-columns:1fr auto;gap:.7em;align-content:center;font-size:2.95vh}
+#fauna .fn-info>* {grid-column:1/-1}
+#fauna .fn-info .fn-name {grid-column:1;align-self:center}
+#fauna .fn-name h3 {font-size:1.42em}
+#fauna .fn-latin {font-size:.87em}
+#fauna .fn-info .fn-play {grid-column:2;align-self:center;padding:.3em .7em;gap:.5em;font-size:.95em}
+#fauna .fn-play .ico {width:2em;height:2em}
+#fauna .fn-play .wave,#fauna .fn-play small {display:none}
+#fauna .fn-text {font-size:1em;line-height:1.35}
+#fauna .fn-sec {font-size:.76em;margin:0}
+#fauna .fn-tegn {gap:.4em}
+#fauna .fn-tegn li {font-size:.87em;padding:.35em .65em;gap:.3em}
+#fauna .fn-tegn li::before {width:1.15em;height:1.15em;font-size:.9em}
+#fauna .fn-tip {font-size:.9em;padding:.55em .75em;line-height:1.25}

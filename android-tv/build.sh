@@ -11,6 +11,8 @@ cp icons/icon-192.png "$out/res/drawable-nodpi/icon.png"
 convert -size 320x180 xc:'#052b2b' icons/icon-192.png -geometry 96x96+112+10 -composite -font DejaVu-Sans-Bold -pointsize 26 -fill '#ffdf54' -gravity South -annotate +0+25 'Kidsgames TV' "$out/res/drawable-xhdpi/banner.png"
 cp android-tv/catalog.html "$out/assets/"
 cp -R games/hej-banan "$out/assets/games/"
+cp android-tv/tv.{css,js} "$out/assets/games/hej-banan/"
+sed -i 's|</head>|<link rel="stylesheet" href="tv.css"></head>|;s|</body>|<script src="tv.js"></script></body>|' "$out/assets/games/hej-banan/index.html"
 cp -R shared/{topbar.js,synth.js,tamil-words} "$out/assets/shared/"
 # Native Android handles fullscreen. Leave the WebView's select popups to Android.
 sed -i 's/if (requestFs \&\& !alreadyFullscreen)/if (false)/; /const arrow = .*Left.*Right.*Up.*Down/i\    if (e.target.tagName === "SELECT" \&\& !/^Arrow/.test(e.key)) return;' "$out/assets/shared/topbar.js"
