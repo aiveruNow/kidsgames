@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="da">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kidsgames TV</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#091322;color:#fff;font:1.55vw sans-serif;overflow:hidden}
+main{width:100vw;height:56.25vw;position:absolute;top:50%;transform:translateY(-50%);padding:0 4.3vw}
+header,footer,.row{display:flex;align-items:center;gap:1vw}
+header{height:6vw;font-weight:900;font-size:2.25vw;letter-spacing:-.08vw}
+header span{color:#65eed3}small{font-size:1.05vw;letter-spacing:.13vw;color:#b1c6dc;margin-left:auto}
+.hero{height:18vw;border-radius:1.75vw;position:relative;overflow:hidden;background:#104641;padding:2vw 3vw}
+.art{position:absolute;right:0;top:0;width:100%;height:100%;pointer-events:none}
+.info{position:relative} b{color:#98f7d5;font-size:1.1vw;letter-spacing:.19vw}
+h1{font-size:4.7vw;margin:.2vw 0 .45vw;letter-spacing:-.2vw;line-height:1.08}h1 span{color:#ffe163}
+p{margin:0 0 1.4vw;color:#d4f4e9}
+button{color:white;background:#235e58;font:bold 1.4vw sans-serif;border:0;border-radius:4vw;padding:.9vw 1.9vw}
+button:focus{outline:.29vw solid white;outline-offset:.26vw;background:#ffe163;color:#132231}
+h2{font-size:1.95vw;margin:1.65vw 0 1vw;letter-spacing:-.04vw}
+#tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:.94vw}
+.tile{border-radius:1vw;height:6.25vw;display:flex;align-items:center;text-align:left;padding:.8vw 1vw;gap:.88vw;font-size:1.35vw;background:linear-gradient(115deg,var(--c),#192b46);border:1px solid #ffffff14}
+.tile:focus{color:white;background:var(--c);outline-color:#ffe163;transform:scale(1.035)}
+svg.icon{width:3.1vw;height:3.1vw;flex:none;color:var(--i);fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+footer{height:4.35vw;color:#bbcadc;font-size:1.22vw}
+footer span{margin-left:auto}strong{color:white}
+[hidden]{display:none!important}
+#shade{position:fixed;inset:0;background:#030919ed;display:grid;place-items:center}
+aside{background:linear-gradient(150deg,var(--c),#14233b 82%);border:1px solid #ffffff36;border-radius:2vw;width:48vw;padding:3.2vw;text-align:center}
+aside svg.icon{width:6vw;height:6vw}aside h2{margin:.8vw 0}aside h1{font-size:4vw;margin:1.3vw 0 2.4vw}
+</style>
+<main>
+<header><div>Kids<span>games</span></div><small>TV &nbsp; / &nbsp; 0.2</small></header>
+<section class="hero">
+<svg class="art" viewBox="0 0 914 180" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#1ba9ac"/><stop offset="1" stop-color="#ffe486"/></linearGradient>
+<linearGradient id="fade"><stop offset=".35" stop-color="#0b403e"/><stop offset=".68" stop-color="#0b403e" stop-opacity="0"/></linearGradient>
+<g id="leaf" fill="#07534a"><path d="M0 0Q-48-64 -103 -36Q-74 11 0 0"/><path stroke="#198265" stroke-width="2" d="M0 0L-83 -29"/></g>
+<g id="fruit"><path d="M0 0Q2 35 40 36Q-9 58 -6 3Z" fill="#ffda38" stroke="#dc8821" stroke-width="2"/><path d="M-3 3L-4 -5M39 36L42 35" stroke="#70542a" stroke-width="4"/></g>
+</defs>
+<path fill="url(#sky)" d="M0 0H914V180H0Z"/>
+<circle cx="602" cy="69" r="52" fill="#ffefac"/>
+<path fill="#55bfa0" d="M320 180L475 48L552 125L623 79L700 153L817 51L913 135V180"/>
+<path fill="#228a77" d="M320 180L450 92Q480 60 552 151Q620 69 690 136Q732 96 815 122L914 17V180"/>
+<path fill="#0b665a" d="M300 180Q495 35 590 176Q674 111 754 163Q825 65 914 90V180"/>
+<path d="M815 -15Q780 110 710 142" stroke="#43331d" stroke-width="11" fill="none"/>
+<path d="M815 -15Q780 110 710 142" stroke="#9e8633" stroke-width="5" fill="none"/>
+<g transform="translate(696 90) rotate(-13)">
+<path d="M-3 66Q-72 105 -97 44C-120 -14 -40 3 -68 32" stroke="#652f23" stroke-width="13" fill="none" stroke-linecap="round"/>
+<path d="M0 52Q-58 45 -68 -5M0 55Q59 70 86 -14" stroke="#803e23" stroke-width="18" fill="none" stroke-linecap="round"/>
+<g fill="#ffbc7b"><circle cx="-68" cy="-6" r="12"/><circle cx="86" cy="-14" r="12"/></g>
+<ellipse cy="67" rx="32" ry="40" fill="#804022"/><ellipse cy="69" rx="21" ry="27" fill="#ffd098"/>
+<g fill="#71311e"><circle cx="-52" r="22"/><circle cx="52" r="22"/><circle cy="-5" r="55"/><path d="M-15 -47L-27 -70L-4 -60L3 -75L16 -48"/></g>
+<g fill="#ffab70"><circle cx="-52" r="13"/><circle cx="52" r="13"/></g>
+<path d="M0 -32C-38 -60 -52 -10 -37 6C-67 58 70 58 37 6C54 -15 32 -56 0 -32" fill="#ffd399"/>
+<g fill="#291b21"><ellipse cx="-18" cy="-6" rx="7" ry="10"/><ellipse cx="18" cy="-6" rx="7" ry="10"/><ellipse cy="6" rx="5" ry="3"/><path d="M-17 14Q0 21 17 14Q0 44 -17 14"/></g>
+<g fill="white"><circle cx="-16" cy="-10" r="3"/><circle cx="20" cy="-10" r="3"/></g>
+</g>
+<use href="#fruit" transform="translate(560 34) rotate(25)"/><use href="#fruit" transform="translate(843 40) rotate(-33)"/>
+<g transform="translate(914 180)"><use href="#leaf" transform="rotate(35) scale(1.6)"/><use href="#leaf" transform="rotate(5) scale(1.5)"/><use href="#leaf" transform="rotate(-16) scale(2)"/></g>
+<use href="#leaf" transform="translate(905 -10) rotate(-38)"/><use href="#leaf" transform="translate(903 0) rotate(-8)"/>
+<path fill="url(#fade)" d="M0 0H914V180H0Z"/>
+</svg>
+<div class="info"><b>SPIL NU</b><h1>Hej <span>Banan</span></h1><p>Sving fra træ til træ, og lær tamilske ord.</p>
+<div class="row"><button id="play">▶　Spil</button><button id="fps">Spil med FPS</button></div></div>
+</section>
+<h2>Kategorier</h2><div id="tiles"></div>
+<footer>◀ ▲ ▼ ▶　Vælg　 <strong>OK</strong> Åbn <span>↶　Tilbage</span></footer>
+</main>
+<div id="shade" hidden><aside role="dialog" aria-modal="true" aria-labelledby="name soon"><div id="picture"></div><h2 id="name"></h2><h1 id="soon">Kommer snart</h1><button id="return">←　Tilbage</button></aside></div>
+<script>
+const colors = [
+ ['#204c75','#85ddff'], ['#664177','#f2aeff'], ['#863d46','#ffae84'],
+ ['#166057','#7ef6ce'], ['#574a8f','#cfbaff'], ['#785029','#ffda7a']
+];
+const entries = [
+ ['Fortsæt med at spille',0,'M4 13a9 9 0 1 1 2 6M4 6v7h7M14 11l7 5-7 5z'],
+ ['Anbefalet til dig',1,'M16 3l4 9 10 1-7 7 2 9-9-5-9 5 2-9-7-7 10-1z'],
+ ['Populære spil',2,'M16 2Q17 10 9 14L7 9Q-3 27 16 29Q33 28 26 10L23 14Q23 7 16 2ZM16 18Q8 27 16 29Q23 28 16 18Z'],
+ ['Nyt indhold',3,'M14 3Q15 16 27 17Q15 19 14 30Q12 19 2 17Q12 15 14 3ZM25 2v8M21 6h8'],
+ ['Matematik',4,'M3 9h10M8 4v10M19 9h10M4 20l8 8M12 20l-8 8M19 21h10M19 27h10'],
+ ['Lær at læse',5,'M16 9Q11 4 3 6v19Q10 23 16 28Q21 23 29 25V6Q22 4 16 9v19'],
+ ['Lær tamilsk',3,'அ'],
+ ['Lær engelsk',0,'Aa'],
+ ['Dyr og natur',1,'M9 19Q16 9 23 19Q32 31 16 27Q0 31 9 19ZM4 10a2 3 0 1 0 .1 0M12 4a2 3 0 1 0 .1 0M21 4a2 3 0 1 0 .1 0M28 10a2 3 0 1 0 .1 0'],
+ ['Verden rundt',2,'M3 16a13 13 0 1 0 26 0a13 13 0 1 0-26 0M3 16h26M16 3Q4 16 16 29Q28 16 16 3Z'],
+ ['Hjernegymnastik',4,'M4 5h9a4 4 0 1 0 7 0h8v9a4 4 0 1 0 0 6v8H4v-8a4 4 0 1 0 0-7Z'],
+ ['Eventyrspil',2,'M2 27L14 8l12 19ZM14 8V2l8 2-8 3M9 16l5 3 5-3M20 17l4-6 7 16h-5'],
+ ['Spil sammen',5,'M4 22Q5 6 11 8H21Q27 6 28 22Q28 29 21 21H11Q4 29 4 22ZM8 15h6M11 12v6M20 16h.1M23 13h.1'],
+ ['Kreativitet',1,'M5 22L22 5Q25 2 28 5Q31 8 28 11L11 28L3 30ZM5 22l6 6M20 7l6 6'],
+ ['Godnathistorier',0,'M16 3A13 13 0 1 0 29 19Q11 24 16 3ZM24 3v9M20 7h8']
+];
+const $=id=>document.getElementById(id);
+const buttons=[$('play'),$('fps')];
+let index=0, column=0;
+function select(n){
+ index=n;
+ buttons[n].focus({preventScroll:true});
+}
+function openCategory(i){
+ const [title,c]=entries[i];
+ $('name').textContent=title;
+ $('picture').replaceChildren(buttons[i+2].firstElementChild.cloneNode(true));
+ $('shade').style.cssText=buttons[i+2].style.cssText;
+ $('shade').hidden=false;
+ $('return').focus();
+}
+function closeCategory(){
+ if($('shade').hidden)return false;
+ $('shade').hidden=true;
+ select(index);
+ return true;
+}
+$('return').onclick=closeCategory;
+entries.forEach(([title,c,path],i)=>{
+ const btn=document.createElement('button');
+ btn.className='tile';
+ btn.style.setProperty('--c',colors[c][0]);
+ btn.style.setProperty('--i',colors[c][1]);
+ const shape=path.length>3 ? '<path d="'+path+'"/>' :
+ '<text x="16" y="23" text-anchor="middle" fill="currentColor" stroke="none" font-size="21">'+path+'</text>';
+ btn.innerHTML='<svg class="icon" viewBox="0 0 32 32" aria-hidden="true">'+shape+'</svg>'+title;
+ btn.onclick=()=>{index=i+2;openCategory(i)};
+ $('tiles').append(btn);
+ buttons.push(btn);
+});
+buttons.slice(0,2).forEach(btn=>btn.onclick=()=>{localStorage.setItem('tvLast',btn.id);location.href='/'+btn.id});
+buttons.forEach((b,i)=>b.onfocus=()=>{index=i});
+document.addEventListener('keydown',e=>{
+ const k=e.key;
+ if(!['ArrowDown','ArrowUp','ArrowLeft','ArrowRight','Enter','Select','Escape','Backspace',' '].includes(k))return;
+ e.preventDefault();
+ if(k==='Escape'||k==='Backspace'){closeCategory();return}
+ if(['Enter','Select',' '].includes(k)){
+   if(!e.repeat)($('shade').hidden?buttons[index]:$('return')).click();
+   return;
+ }
+ if(!$('shade').hidden)return;
+ const hero=index<2, col=hero?index:(index-2)%5;
+ if(k==='ArrowLeft' && col>0)select(index-1);
+ if(k==='ArrowRight' && col<(hero?1:4))select(index+1);
+ if(k==='ArrowUp' && !hero){
+   column=col;
+   select(index<7?(col===0?0:1):index-5);
+ }
+ if(k==='ArrowDown'){
+   if(hero)select(index===0?2:2+Math.max(1,column));
+   else if(index+5<buttons.length)select(index+5);
+ }
+});
+select(localStorage.getItem('tvLast')==='fps'?1:0);
+</script>
+</html>

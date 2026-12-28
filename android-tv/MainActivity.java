@@ -4,54 +4,18 @@ import android.app.Activity;
 import android.os.Bundle;
 import android.view.*;
 import android.webkit.*;
-import android.widget.*;
-import android.graphics.Color;
-import android.graphics.drawable.GradientDrawable;
 import java.io.*;
 import java.util.*;
 
 public final class MainActivity extends Activity {
     private static final String ORIGIN = "https://appassets.androidplatform.net/";
     private WebView game;
-    private int dp(int n) { return Math.round(n * getResources().getDisplayMetrics().density); }
-
+    private boolean inMenu;
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         home();
     }
-    private void label(LinearLayout root, String text, int size, int color) {
-        TextView t = new TextView(this);
-        t.setText(text); t.setTextSize(size); t.setTextColor(color);
-        t.setGravity(Gravity.CENTER); t.setPadding(0,0,0,dp(9)); root.addView(t);
-    }
-    private void home() {
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL); root.setGravity(Gravity.CENTER);
-        root.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-            new int[]{0xff09573f,0xff05222d}));
-        label(root,"K I D S G A M E S    /    T V",14,0xff9ef7ca);
-        label(root,"Hej Banan",46,0xffffdf54);
-        label(root,"Sving fra træ til træ i junglen",18,Color.WHITE);
-        for (int i=0; i<2; i++) {
-            boolean debug = i==1;
-            Button b = new Button(this);
-            b.setText(debug ? "Spil med FPS" : "Spil");
-            b.setAllCaps(false); b.setTextSize(18);
-            b.setOnFocusChangeListener((v,focus)->paint(b,focus));
-            paint(b,false);
-            b.setOnClickListener(v->launch(debug));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(274),dp(48));
-            lp.topMargin=dp(12); root.addView(b,lp);
-        }
-        label(root,"\nPile vælger   •   OK hopper   •   Tilbage går tilbage",14,0xffc7eadc);
-        setContentView(root); root.getChildAt(3).requestFocus();
-        dispose();
-    }
-    private void paint(Button b,boolean focus) {
-        GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(dp(24)); bg.setColor(focus?0xffffdf54:0xff18564f);
-        b.setBackground(bg); b.setTextColor(focus?0xff092c26:Color.WHITE);
-    }
+    private void home() { launch(true, false); }
 
     private WebResourceResponse asset(WebResourceRequest r) {
         String path = r.getUrl().getPath();
@@ -78,7 +42,9 @@ public final class MainActivity extends Activity {
         }
         return new WebResourceResponse("text/plain","UTF-8",404,"Not Found",null,null);
     }
-    private void launch(boolean debug) {
+    private void launch(boolean menu, boolean debug) {
+        dispose();
+        inMenu = menu;
         WebView w = new WebView(this); game=w;
         w.setBackgroundColor(0xff05222d);
         WebSettings s=w.getSettings();
@@ -90,12 +56,20 @@ public final class MainActivity extends Activity {
                 return asset(r);
             }
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
-                if(r.isForMainFrame() && "/menu.html".equals(r.getUrl().getPath())) v.post(()->{if(game==v)home();});
+                if (r.isForMainFrame()) {
+                    String target = r.getUrl().toString();
+                    v.post(() -> {
+                        if (game != v) return;
+                        if (menu && (target.equals(ORIGIN+"play") || target.equals(ORIGIN+"fps")))
+                            launch(false, target.endsWith("/fps"));
+                        else if (!menu && "/menu.html".equals(r.getUrl().getPath())) home();
+                    });
+                }
                 return true;
             }
         });
         setContentView(w); w.requestFocus();
-        w.loadUrl(ORIGIN+"games/hej-banan/index.html?barn=ari&tv=1"+(debug?"&debug=1":""));
+        w.loadUrl(menu ? ORIGIN+"catalog.html" : ORIGIN+"games/hej-banan/index.html?barn=ari&tv=1"+(debug?"&debug=1":""));
     }
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
         int k=e.getKeyCode();
@@ -108,6 +82,11 @@ public final class MainActivity extends Activity {
     @Override public void onBackPressed() {
         WebView w=game;
         if(w==null) { super.onBackPressed(); return; }
+        if (inMenu) {
+            w.evaluateJavascript("window.closeCategory && window.closeCategory()",
+                result -> { if (game == w && !"true".equals(result)) finish(); });
+            return;
+        }
         w.evaluateJavascript("(()=>{const q=s=>document.querySelector(s);"+
             "if(q('.tb-panel:not([hidden])')){Topbar.closeMenu();return true;}"+
             "if(q('#quiz:not([hidden])')){q('#playBack').click();return true;}"+

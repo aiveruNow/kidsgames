@@ -1,8 +1,8 @@
 # Kidsgames TV · Hej Banan
 
-Offline prototype for Android TV 8.0+ (API 26). Java launcher and a hardware-accelerated system WebView. No Internet permission. The APK bundles Hej Banan, animal recordings, Tamil vocabulary, and the shared game scripts. Saves are local to the app and separate from the website.
+Offline prototype for Android TV 8.0+ (API 26). Java activity and a hardware-accelerated system WebView. No Internet permission. The APK bundles Hej Banan, animal recordings, Tamil vocabulary, and the shared game scripts. Saves are local to the app and separate from the website.
 
-Use the D-pad and OK to select Play or Play with FPS, then select Spil. OK jumps. Back returns to the previous screen or exits from the launcher. Android System WebView must be installed and enabled.
+Use the D-pad and OK to open one of 15 category previews. OK or Back closes the preview. Select Spil or Spil med FPS on the featured banner to open Hej Banan, then select Spil. OK jumps. Back returns to the previous screen or exits from the launcher. Android System WebView must be installed and enabled.
 
 ## Build a test APK
 
