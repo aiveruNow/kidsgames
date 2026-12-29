@@ -15,6 +15,8 @@ window.kuttiSpeech=(()=>{
  <output aria-live="polite"></output>
  <button id="speak" aria-pressed="false"><svg width="24" height="30" viewBox="0 0 24 30" aria-hidden="true"><rect x="7" y="1" width="10" height="17" rx="5" fill="currentColor"/><path d="M3 13a9 9 0 0 0 18 0m-9 9v6m-5 0h10" stroke="currentColor" fill="none" stroke-width="2.5" stroke-linecap="round"/></svg><span></span></button>
  <select aria-label="Sprog til talegenkendelse"><option value="local">Lokal lydtest</option><option value="ta-IN">Tamilsk · Indien</option><option value="ta-LK">Tamilsk · Sri Lanka</option><option value="en-IN">Engelsk · Indien (test)</option><option value="da-DK">Dansk · test</option></select>
+ <button type="button" id="wordImport" style="background:#17314c;color:white;font-size:15px;padding:10px 18px" hidden>Indlæs ordfil</button>
+ <input type="file" id="wordFile" accept=".json,application/json" hidden>
  <div><progress hidden aria-label="Lydniveau" max="1" value="0"></progress><small>Din browser kan sende lyd til sin taletjeneste. KuttiPlay gemmer ingen optagelse.</small></div>`;
  document.querySelector('.controls').before(box);
  const button=box.querySelector('button'),label=button.querySelector('span'),lang=box.querySelector('select'),out=box.querySelector('output');
@@ -84,25 +86,50 @@ window.kuttiSpeech=(()=>{
    out.textContent=error.name==='NotAllowedError'?'Mikrofon afvist. '+micHelp:'Kan ikke åbne mikrofonen. Luk andre lydapps og prøv i Safari.';
   }
  }
- let cancelLocal,example;
+ let cancelLocal,example,examples=null;
+ const importBtn=box.querySelector('#wordImport'),picker=box.querySelector('#wordFile');
+ importBtn.onclick=()=>{
+  if(examples){examples=null;updateLocal();return}
+  picker.click();
+ };
+ picker.onchange=async()=>{
+  const file=picker.files[0];picker.value='';
+  if(!file)return;
+  try{
+   if(file.size>160000)throw Error();
+   const data=JSON.parse(await file.text()),list=data.examples;
+   if(data.format!=='kp-vanakkam-v1'||!Array.isArray(list)||!list.length||list.length>10||
+      !list.every(seq=>Array.isArray(seq)&&seq.length>=15&&seq.length<=146&&
+       seq.every(row=>Array.isArray(row)&&row.length===16&&
+        row.every(x=>Number.isFinite(x)&&x>=-45&&x<=0))))throw Error();
+   if(cancelLocal||!local())return;
+   examples=list;example=null;
+   if(round)updateLocal();
+  }catch{out.textContent='Vælg en gyldig Vanakkam.json-fil.'}
+ };
+
  const local=()=>lang.value==='local';
  function localIdle(){
   button.disabled=false;lang.disabled=false;meter.hidden=true;
-  label.textContent=example?'Gentag ordet':'Giv eksempel';
+  importBtn.disabled=false;
+  importBtn.textContent=examples?'Fjern ordfil':'Indlæs ordfil';
+  label.textContent=examples?'Sig Vanakkam':example?'Gentag ordet':'Giv eksempel';
   button.setAttribute('aria-pressed','false');
  }
  function updateLocal(){
   button.disabled=false;
-  notice.textContent=local()?'Lyden bliver på mobilen. Testen sammenligner kun lyde.':'';
+  importBtn.hidden=!local();
+  notice.textContent=local()&&examples?'Ordfilen bruges kun på mobilen, indtil du genindlæser siden.':local()?'Lyden bliver på mobilen. Testen sammenligner kun lyde.':'';
   if(!local()){example=null;notice.textContent=standard;return false}
   localIdle();
-  out.textContent='Tryk og sig Vanakkam, når måleren vises.';
+  out.textContent=examples?examples.length+' eksempler klar. Sig Vanakkam, når måleren vises.':'Tryk og sig Vanakkam, når måleren vises.';
   return true;
  }
  function listenLocal(emit){
   if(cancelLocal){stop();emit(8);return}
   button.setAttribute('aria-pressed','true');lang.disabled=true;
   label.textContent='Annuller';out.textContent='Starter mikrofon …';
+  importBtn.disabled=true;
   cancelLocal=localWord.capture(value=>{
    if(meter.hidden){
     meter.hidden=false;meter.style.display='';emit(0);
@@ -113,10 +140,11 @@ window.kuttiSpeech=(()=>{
    cancelLocal=null;localIdle();
    if(failed){out.textContent='Mikrofonen kunne ikke starte. '+micHelp;emit(4);return}
    if(!sample){out.textContent='Ingen tydelig lyd. Tal tættere på mikrofonen.';emit(3);return}
-   if(!example){
+   if(!example&&!examples){
     example=sample;localIdle();out.textContent='Tryk og gentag Vanakkam med samme stemme.';emit(9);return;
    }
-   const match=localWord.distance(example,sample)<6.3;
+   // Experimental multi-take threshold, tuned on three examples from one speaker.
+   const match=examples?examples.some(seq=>localWord.distance(seq,sample)<7.15):localWord.distance(example,sample)<6.3;
    out.textContent=match?'✓ Det ligner dit eksempel!':'Lydene er forskellige. Prøv igen.';
    emit(match?10:11);
   });
