@@ -97,17 +97,13 @@ public final class MainActivity extends Activity {
             home();
         }
     }
-    private void consoleSettings() {
-        new UpdateDialog(this).heading("Indstillinger")
-            .message("Vælg KuttiPlay som startapp, hvis TV'et tillader det.")
-            .vertical()
-            .positive("Vælg startapp",(dialog,i)->openSettings(android.provider.Settings.ACTION_HOME_SETTINGS))
-            .negative("Android-indstillinger",(dialog,i)->openSettings(android.provider.Settings.ACTION_SETTINGS))
-            .negative("Tilbage til Google TV",(dialog,i)->{
-                android.content.Intent google=new android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_HOME).setPackage("com.google.android.apps.tv.launcherx");
-                try{startActivity(google);}catch(android.content.ActivityNotFoundException e){openSettings(android.provider.Settings.ACTION_HOME_SETTINGS);}
-            })
-            .negative("Luk",null).open();
+    private void setting(String name) {
+        if(name.equals("home"))openSettings(android.provider.Settings.ACTION_HOME_SETTINGS);
+        else if(name.equals("android"))openSettings(android.provider.Settings.ACTION_SETTINGS);
+        else if(name.equals("google")){
+            android.content.Intent google=new android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_HOME).setPackage("com.google.android.apps.tv.launcherx");
+            try{startActivity(google);}catch(android.content.ActivityNotFoundException e){openSettings(android.provider.Settings.ACTION_HOME_SETTINGS);}
+        }
     }
 
     private void openSettings(String action){
@@ -221,7 +217,7 @@ public final class MainActivity extends Activity {
     private void launch(String id) {
         if(store==null){notice("Kunne ikke åbne spilbiblioteket.");finish();return;}
         boolean menu=id==null;
-        String page=menu?Catalog.HOME+"?connect=1&videos=1&console=1&intro="+(firstLaunch?"1":"0")+"&last="+lastGame:store.route(id);
+        String page=menu?Catalog.HOME+"?connect=1&videos=1&console=2&intro="+(firstLaunch?"1":"0")+"&last="+lastGame:store.route(id);
         firstLaunch=false;
         if(page==null){notice("Spillet er ikke tilgængeligt.");return;}
         if(!menu)lastGame=id;
@@ -259,7 +255,7 @@ public final class MainActivity extends Activity {
                     String target = r.getUrl().toString();
                     v.post(() -> {
                         if (game != v) return;
-                        if (menu && target.equals(ORIGIN+"console")) consoleSettings();
+                        if (menu && target.startsWith(ORIGIN+"settings/")) setting(target.substring((ORIGIN+"settings/").length()));
                         else if (menu && target.equals(ORIGIN+"update")) checkUpdate();
                         else if(menu && target.equals(ORIGIN+"connect"))connect.show();
                         else if(menu && target.startsWith(ORIGIN+"watch/")){
@@ -282,7 +278,7 @@ public final class MainActivity extends Activity {
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
         int k=e.getKeyCode();
         if (inMenu && !busy && k==KeyEvent.KEYCODE_MENU) {
-            if(e.getAction()==KeyEvent.ACTION_UP) consoleSettings();
+            if(e.getAction()==KeyEvent.ACTION_UP) game.evaluateJavascript("window.openMenu && window.openMenu()",null);
             return true;
         }
         if(game!=null && (k==KeyEvent.KEYCODE_DPAD_CENTER || k==KeyEvent.KEYCODE_BUTTON_A)) {

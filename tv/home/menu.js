@@ -1,6 +1,6 @@
 'use strict';
 const $=id=>document.getElementById(id);
-const buttons=[$('play')];
+const buttons=[$('play'),$('menu')];
 let index=0, column=0;
 function select(n){buttons[n].focus({preventScroll:true})}
 function openCategory(i,title){
@@ -12,7 +12,7 @@ function openCategory(i,title){
 function closeCategory(){
  if(window.skipKuttiIntro?.())return true;
  if(videoList.close())return true;
- if(rail.close())return true;
+ if(panel.close())return true;
  if(shelf){
    shelf.panel.remove();
    shelf=null;
@@ -35,40 +35,55 @@ if(params.get('connect')==='1'){
  connect.id='connect';
  connect.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M10 18h4"/></svg>Connect';
  connect.onclick=()=>{select(0);location.href='/connect'};
- document.querySelector('main header').append(connect);
+ $('menu').before(connect);
  connectIndex=buttons.push(connect)-1;
 }
 
 const play=id=>{location.href='/play/'+id};
 
-// The menu keeps the remembered tile in "index", so closing returns to it.
-const rail=(()=>{
- const main=document.querySelector('main'),items=[$('update')];
- // Only TV apps with a settings screen ask for the button.
- if(params.get('console')==='1'){$('settings').hidden=false;items.push($('settings'))}
- const isOpen=()=>main.classList.contains('rail-open');
- items.forEach(btn=>btn.onfocus=()=>main.classList.add('rail-open'));
- function open(){items[0].focus({preventScroll:true})}
+const panel=(()=>{
+ const main=document.querySelector('main'),box=$('panel');
+ // Only TV apps with these settings routes ask for the extra tiles.
+ if(params.get('console')!=='2')document.querySelectorAll('[data-setting]').forEach(b=>b.remove());
+ const items=[...box.querySelectorAll('button')],columns=2;
+ let timer;
+ const isOpen=()=>main.classList.contains('panel-open');
+ function tick(){
+   const now=new Date();
+   $('date').textContent=now.toLocaleDateString('da-DK',{weekday:'long',day:'numeric',month:'long'});
+   $('clock').textContent=now.toLocaleTimeString('da-DK',{hour:'2-digit',minute:'2-digit'});
+ }
+ function open(){
+   if(isOpen())return;
+   tick();timer=setInterval(tick,1000);
+   box.inert=false;
+   main.classList.add('panel-open');
+   items[0].focus({preventScroll:true});
+ }
  function close(){
    if(!isOpen())return false;
-   main.classList.remove('rail-open');
+   clearInterval(timer);
+   main.classList.remove('panel-open');
+   box.inert=true;
    select(index);
    return true;
  }
  function key(e){
    if(!isOpen())return false;
    const i=items.indexOf(document.activeElement);
-   if(['Enter','Select',' '].includes(e.key)){if(!e.repeat)items[i]?.click()}
-   else if(e.key==='ArrowRight')close();
-   else if(e.key==='ArrowUp')items[Math.max(0,i-1)].focus();
-   else if(e.key==='ArrowDown')items[Math.min(items.length-1,i+1)].focus();
+   if(['Enter','Select',' '].includes(e.key)){if(!e.repeat)items[i]?.click();return true}
+   if(e.key==='ArrowLeft'&&i%columns===0){close();return true}
+   const next=e.key==='ArrowLeft'?i-1:e.key==='ArrowRight'?(i%columns===0?i+1:i):e.key==='ArrowUp'?i-columns:i+columns;
+   items[next]?.focus({preventScroll:true});
    return true;
  }
- $('update').onclick=()=>{close();location.href='/update'};
- $('settings').onclick=()=>{close();location.href='/console'};
- $('rail-shade').onclick=close;
+ items.forEach(b=>{const url=b.dataset.setting?'/settings/'+b.dataset.setting:'/update';b.onclick=()=>{close();location.href=url}});
+ $('panel-shade').onclick=close;
  return {open,close,key};
 })();
+$('menu').onclick=panel.open;
+// The remote's Menu button calls this from the TV app.
+window.openMenu=()=>{if(!shelf&&!document.querySelector('main').inert&&$('shade').hidden&&!window.skipKuttiIntro)panel.open()};
 
 function gameCover(game){
  const icon=['numbers','balloons','stars','chest'].indexOf(game.art);
@@ -222,27 +237,33 @@ document.addEventListener('keydown',e=>{
  if(k==='Escape'||k==='Backspace'){closeCategory();return}
  if(shelf){shelfKey(e);return}
  if(videoList.key(e))return;
- if(rail.key(e))return;
+ if(panel.key(e))return;
  if(['Enter','Select',' '].includes(k)){
    if(!e.repeat)($('shade').hidden?buttons[index]:$('return')).click();
    return;
  }
  if(!$('shade').hidden)return;
+ if(index===1){
+   if(k==='ArrowDown')select(0);
+   if(k==='ArrowLeft')select(connectIndex>=0?connectIndex:0);
+   return;
+ }
  if(index===connectIndex){
+   if(k==='ArrowRight')select(1);
    if(k==='ArrowDown'||k==='ArrowLeft')select(0);
    return;
  }
- if(index===0){if(k==='ArrowLeft')rail.open();if((k==='ArrowUp'||k==='ArrowRight')&&connectIndex>=0)select(connectIndex);if(k==='ArrowDown')select(rows.length?at(0):0);return}
+ if(index===0){if((k==='ArrowUp'||k==='ArrowRight'))select(connectIndex>=0?connectIndex:1);if(k==='ArrowDown')select(rows.length?at(0):0);return}
  const row=rows.findIndex(line=>line.ids.includes(index));
  const position=rows[row].ids.indexOf(index);
  if(k==='ArrowUp')select(row===0?0:at(row-1));
  if(k==='ArrowDown' && rows[row+1])select(at(row+1));
- if(k==='ArrowLeft'){if(position>0)select(index-1);else rail.open()}
+ if(k==='ArrowLeft' && position>0)select(index-1);
  if(k==='ArrowRight' && position<rows[row].ids.length-1)select(index+1);
 });
 
 }
 fetch('../catalog.json',{cache:'no-store'}).then(response=>response.json()).then(render).catch(()=>{
  $('message').textContent='Kunne ikke åbne spiloversigten. Prøv Opdater.';
- $('update').focus();
+ panel.open();
 });

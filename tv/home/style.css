@@ -33,7 +33,7 @@ h2{font-size:2.04vw;line-height:2.5vw;letter-spacing:-.045vw;margin:0 0 1.12vw}
 .track .tile{flex:0 0 calc((100% - 3 * var(--gap)) / 4)}
 .track .cover{height:auto;aspect-ratio:16/9}
 .more-left::before,.more-right::after{content:"";position:absolute;top:9vw;width:.85vw;height:.85vw;border:solid #a6f1db;border-width:0 .24vw .24vw 0}
-.more-left::before{left:-1.9vw;transform:rotate(135deg)}
+.more-left::before{left:-3.1vw;transform:rotate(135deg)}
 .more-right::after{right:-3.1vw;transform:rotate(-45deg)}
 .tile{display:block;text-align:left;min-width:0;transition:transform .18s ease-out}
 .cover{height:9.55vw;display:block;position:relative;overflow:hidden;border-radius:.68vw;background:var(--base)}
@@ -50,7 +50,7 @@ aside{background:#13202f;width:37vw;text-align:center;border-radius:1.25vw;overf
 #soon{color:#a7ead9;font-size:1.6vw}
 #return{margin:1.8vw auto 0;background:#304456}
 @media(prefers-reduced-motion:no-preference){
- .rail-open #update:focus svg{animation:turn .45s ease-out}
+ #update:focus svg{animation:turn .45s ease-out}
  #shade:not([hidden]) aside,.info{animation:enter .25s ease-out}
  @keyframes turn{from{transform:rotate(-145deg)}}
  @keyframes enter{from{opacity:0;transform:translateY(.7vw)}}
@@ -84,13 +84,17 @@ aside{background:#13202f;width:37vw;text-align:center;border-radius:1.25vw;overf
 .intro-stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
 .intro-stage:not(.has-frame)::after{content:"";position:absolute;inset:0;z-index:1;background:radial-gradient(ellipse at 38% 46%,#103443,#081622 42%,#080e17 76%)}
 
-/* Left menu: icons at rest, slides open with labels on focus. */
-#rail{position:absolute;inset:0 auto 0 0;z-index:5;width:22vw;padding-left:.55vw;flex-direction:column;justify-content:center;align-items:flex-start;gap:1vw;pointer-events:none}
-#rail button{pointer-events:auto;position:relative;justify-content:flex-start;gap:1.3vw;width:3.3vw;height:3.9vw;padding-left:.75vw;border-radius:.65vw;font-size:1.72vw;color:#ffffffa6;overflow:hidden;white-space:nowrap;transition:width .28s cubic-bezier(.2,.8,.25,1),color .2s,background-color .15s}
-#rail svg{width:1.8vw;height:1.8vw;flex:none}
-#rail span{opacity:0;transform:translateX(-1.4vw);transition:opacity .16s,transform .28s cubic-bezier(.2,.8,.25,1)}
-#rail-shade{position:absolute;inset:0;z-index:4;opacity:0;pointer-events:none;background:linear-gradient(90deg,#050b13 0,#050b13f5 21%,#050b13b3 42%,#050b1340 75%,#050b1326);transition:opacity .28s}
-.rail-open #rail-shade{opacity:1;pointer-events:auto}
-.rail-open #rail button{width:19vw;color:#dfe7ef}
-.rail-open #rail span{opacity:1;transform:none;transition-delay:.05s}
-.rail-open #rail button:focus{background:white;color:#08121b}
+/* Menu panel, opened from the header. TVs may crop about 3% at each edge, so it stays inside that. */
+#menu{margin-left:1vw;width:3.5vw;height:3.5vw;border-radius:50%;background:#071420a6;border:1px solid #ffffff47}
+#menu svg{width:1.8vw}
+#menu:focus{color:#08121b;background:white}
+#panel-shade{position:absolute;inset:0;z-index:5;opacity:0;pointer-events:none;background:linear-gradient(270deg,#050b13e6 20%,#050b1399 60%,#050b1373);transition:opacity .28s}
+#panel{position:absolute;z-index:6;top:3.4vw;right:4vw;width:36vw;padding:2.2vw;border-radius:1.8vw;background:linear-gradient(155deg,#1d5a63,#17344f 55%,#14263f);box-shadow:0 1vw 4vw #0009;transform:translateX(41vw);visibility:hidden;transition:transform .32s cubic-bezier(.2,.8,.25,1),visibility 0s .32s}
+.panel-open #panel{transform:none;visibility:visible;transition-delay:0s}
+.panel-open #panel-shade{opacity:1;pointer-events:auto}
+#date{font-size:1.4vw;color:#c4e6e6}
+#clock{font-size:2.7vw;font-weight:bold;margin:.3vw 0 1.6vw}
+#tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1vw}
+#tiles button{justify-content:flex-start;gap:.8vw;height:5.2vw;padding:0 1.1vw;border-radius:1.1vw;background:#ffffff24;font-size:1.36vw;white-space:nowrap;transition:transform .15s,background-color .15s}
+#tiles svg{width:1.8vw;height:1.8vw;flex:none}
+#tiles button:focus{background:white;color:#08121b;transform:scale(1.04)}
