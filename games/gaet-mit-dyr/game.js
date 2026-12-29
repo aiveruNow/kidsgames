@@ -60,6 +60,7 @@ function start(){
  if(joined().length<2)return;
  for(const p of players)p.score=p.gain=0;
  actor=null;
+ remote.playing?.();
  turn();
 }
 function turn(){
@@ -188,7 +189,7 @@ function board(){
   v.classList.toggle('turn',p===(phase==='ready'?actor:['ask','guess','said'].includes(phase)?asker:null));
   v.classList.toggle('winner',phase==='win'&&p.joined&&p.score===best);
   v.style.setProperty('--up',Math.min(1,p.score/GOAL));
-  v.querySelector('b').textContent=p.joined?(phase==='lobby'?'Klar!':p.score):online.has(p.n)?'Er du med?':'–';
+  v.querySelector('b').textContent=p.joined?(phase==='lobby'?'Klar!':p.score):online.has(p.n)?'Med?':'–';
   v.querySelector('.gain')?.remove();
   if(phase==='reveal'&&p.gain){
    const g=document.createElement('div');g.className='gain';g.textContent='+'+p.gain;v.querySelector('.monkey').append(g);
@@ -220,6 +221,8 @@ function stage(){
   art='🐾';
   title=n<2?'Find jeres telefoner':'Er alle klar?';
   text=online.size<2?'I skal være mindst to. Hver spiller scanner sin egen kode.':n<2?'Tryk "Jeg er med!" på telefonerne.':'Tryk Start her eller på en telefon.';
+  // Pages opened before this game existed only know the arrows.
+  if([...online].some(i=>!players[i-1].joined))text='Tryk "Jeg er med!" på telefonen. Ser du pile? Genindlæs siden.';
   if(n>=2)list.push(['Start',start]);
   if(online.size<4)list.push(link);
  }else if(phase==='ready'){

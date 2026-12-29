@@ -334,7 +334,7 @@ function connect(){
    let saved=false;
    try{localStorage.setItem(storageKey,key);saved=localStorage.getItem(storageKey)===key}catch{}
    try{history.replaceState(null,'','/')}catch{}
-   el('status').textContent='●  Spiller '+player+(saved?'':' · Ikke gemt');
+   el('status').textContent='●  '+(['Rød','Blå','Gul','Grøn'][player-1]||'Spiller '+player)+(saved?'':' · Ikke gemt');
    document.body.classList.add('online');
    showQuiz(null);mode(game);
    if(!standalone&&saved&&location.pathname==='/'){

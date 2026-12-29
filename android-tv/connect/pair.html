@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="da"><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Connect</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:#0e4547;color:#fffdf0;font:700 3.6vh system-ui,Roboto,sans-serif}
+body::before,body::after{content:"";position:fixed;bottom:0;border-radius:50% 50% 0 0/100% 100% 0 0}
+body::before{left:-14vw;width:78vw;height:15vh;background:#0c573f}
+body::after{right:-16vw;width:74vw;height:11vh;background:#0a4a35}
+main{position:fixed;inset:6vh 6vw;z-index:1;display:grid;grid-template-columns:62vh 1fr;gap:5vw;align-items:center}
+#code{width:62vh;height:62vh;padding:4.4vh;border:2.2vh solid var(--next,#fffdf4);border-radius:6vh;background:#fff;display:grid;place-items:center}
+#code svg{display:block;width:100%;height:100%}
+.spin{width:12vh!important;height:12vh!important;animation:turn 1.1s linear infinite}
+h1,p{margin:0}
+h1{font-size:8vh;line-height:1.04;letter-spacing:-.025em}
+h1 b{color:var(--light,#fff)}
+#help{margin-top:2.4vh;font-size:3.8vh;font-weight:500;line-height:1.35;color:#d3f0e4;max-width:25em}
+#seats{position:relative;display:flex;gap:1.1vw;margin:5vh 0 4.6vh;padding-top:2.2vh}
+#seats::before{content:"";position:absolute;top:0;left:-1vw;right:-1vw;height:1.6vh;border-radius:1vh;background:repeating-linear-gradient(90deg,#5ea03c 0 4vh,#4b8a31 4vh 8vh)}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;outline:none}
+.seat{position:relative;width:18.8vh;height:26vh}
+.seat svg{position:absolute;left:.9vh;top:-2.6vh;width:17vh;height:20.6vh;overflow:visible;transform-origin:50% 0}
+.seat span{position:absolute;left:0;right:0;bottom:0;height:7vh;border-radius:2.4vh;display:grid;place-items:center;font-size:3.4vh;background:var(--c);color:var(--ink)}
+.empty span{background:#0003;color:#bfe0d4;box-shadow:inset 0 0 0 .4vh #ffffff38}
+.empty.next span{color:#fffdf0;box-shadow:inset 0 0 0 .6vh var(--c)}
+.new svg{animation:swing 1.3s ease-out}
+.asleep svg{opacity:.55}
+.asleep span{opacity:.75}
+.seat:focus span{opacity:1;background:#fffdf4;color:#0b3b3a}
+.seat:focus.sure span{background:#ffd23f;color:#33260a}
+#done{height:9.4vh;padding:0 5.4vh;border-radius:5vh;background:#ffffff24;font-size:3.9vh}
+#done:focus{background:#fffdf4;color:#0b3b3a}
+.full{grid-template-columns:1fr;justify-items:center;text-align:center}
+.full #code{display:none}
+.full #seats{width:max-content;margin-left:auto;margin-right:auto}
+.full #help{margin-left:auto;margin-right:auto}
+@keyframes turn{to{transform:rotate(1turn)}}
+@keyframes swing{0%{transform:translateY(-22vh) rotate(24deg)}35%{transform:rotate(-16deg)}60%{transform:rotate(10deg)}82%{transform:rotate(-5deg)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+<main>
+ <div id="code"></div>
+ <section>
+  <h1 id="title" aria-live="polite"></h1>
+  <p id="help"></p>
+  <div id="seats"></div>
+  <button id="done"></button>
+ </section>
+</main>
+<script>
+'use strict';
+// Connect on the TV. The app calls Pair.set with the seats and the code. No web content is loaded here.
+const Pair=(()=>{
+ const $=id=>document.getElementById(id);
+ const colors=[
+  {name:'Rød',c:'#e5434f',d:'#9c1c30',ink:'#fff',light:'#ff8f92'},{name:'Blå',c:'#2f86e8',d:'#124f9c',ink:'#fff',light:'#8cc3ff'},
+  {name:'Gul',c:'#ffd23f',d:'#b88208',ink:'#33260a',light:'#ffd23f'},{name:'Grøn',c:'#4cc66f',d:'#1b7a3c',ink:'#0a2c16',light:'#7fe39b'}];
+ // The same monkeys as in Gæt mit dyr, hanging from the vine. Eyes are closed while a phone is away.
+ function monkey({c,d},awake){
+  const eyes=awake?'<g fill="#291b21"><ellipse cx="-12" cy="-13" rx="5" ry="7"/><ellipse cx="12" cy="-13" rx="5" ry="7"/><path d="M-12 2Q0 7 12 2 0 23-12 2"/></g><g fill="#fff"><circle cx="-10" cy="-16" r="2.2"/><circle cx="14" cy="-16" r="2.2"/></g>'
+   :'<path d="M-18-12Q-12-6-6-12M6-12Q12-6 18-12M-5 6Q0 9 5 6" fill="none" stroke="#291b21" stroke-width="3" stroke-linecap="round"/>';
+  return `<svg viewBox="-70 -85 140 170" aria-hidden="true"><g fill="none" stroke="${d}" stroke-width="17" stroke-linecap="round"><path d="M-22 22Q-62 0-34-74M22 22Q62 0 34-74M-16 58Q-30 74-22 80M16 58Q30 74 22 80"/><path stroke-width="9" d="M18 62Q72 88 62 44Q58 28 48 38"/></g><ellipse cy="40" rx="30" ry="34" fill="${c}"/><ellipse cy="44" rx="18" ry="23" fill="#ffe3b8"/><g fill="${c}"><circle cx="-41" cy="-10" r="15"/><circle cx="41" cy="-10" r="15"/><circle cy="-12" r="39"/></g><g fill="#ffbd8f"><circle cx="-42" cy="-10" r="8"/><circle cx="42" cy="-10" r="8"/></g><path d="M0-30C-26-50-36-14-26-4-42 32 42 32 26-4 36-14 26-50 0-30" fill="#ffe3b8"/>${eyes}</svg>`;
+ }
+ const done=$('done');
+ let state=null,retry=false,drawn=null,sure=0,timer;
+ const seats=colors.map((color,i)=>{
+  const b=document.createElement('button'),label=document.createElement('span');
+  b.style.setProperty('--c',color.c);b.style.setProperty('--ink',color.ink);
+  b.append(label);
+  b.onfocus=b.onblur=()=>{sure=0;names()};
+  b.onclick=()=>{
+   if(!state?.seats[i])return;
+   if(sure===i+1){sure=0;done.focus();Pair17.remove(i+1)}
+   else{sure=i+1;names();clearTimeout(timer);timer=setTimeout(()=>{sure=0;names()},5000)}
+  };
+  $('seats').append(b);
+  return {b,label,color,was:null};
+ });
+ function names(){
+  seats.forEach(({b,label,color},i)=>{
+   const paired=!!state?.seats[i],here=document.activeElement===b;
+   b.classList.toggle('sure',sure===i+1);
+   label.textContent=!paired?color.name:sure===i+1?'Sikker?':here?'Fjern':state.seats[i]===1?'Sover':color.name;
+  });
+ }
+ // The app sends the code as rows of 0 and 1.
+ function draw(code){
+  if(code===drawn)return;
+  drawn=code;
+  if(!code){$('code').innerHTML='<svg class="spin" viewBox="0 0 24 24" fill="none" stroke="#0e4547" stroke-width="3" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-9-9"/></svg>';return}
+  const rows=code.split('\n');
+  let path='';
+  rows.forEach((row,y)=>{for(const m of row.matchAll(/1+/g))path+=`M${m.index} ${y}h${m[0].length}v1h-${m[0].length}z`});
+  $('code').innerHTML=`<svg viewBox="0 0 ${rows.length} ${rows.length}" shape-rendering="crispEdges" role="img" aria-label="Kode til telefonen"><path d="${path}"/></svg>`;
+ }
+ // seats: 0 free, 1 saved but away, 2 connected. next: the seat the code gives, 0 when all are taken.
+ function set(next){
+  const first=!state;
+  state=next;
+  const color=colors[next.next-1],full=!next.next,main=document.querySelector('main');
+  retry=!!next.failed;
+  main.classList.toggle('full',full||retry);
+  document.body.style.setProperty('--next',color?.c||'#fffdf4');
+  document.body.style.setProperty('--light',color?.light||'#fff');
+  if(retry){$('title').textContent='TV’et er ikke på nettet';$('help').textContent='Tjek TV’ets Wi-Fi, og prøv igen.'}
+  else if(full){$('title').textContent=next.seats.includes(1)?'Alle fire pladser er taget':'Alle fire er med!';$('help').textContent='Skal en ny telefon med? Vælg en abe, og fjern den.'}
+  else{
+   const name=document.createElement('b');name.textContent=color.name.toLowerCase();
+   $('title').replaceChildren('Scan, og bliv ',name);
+   $('help').textContent='Åbn kameraet på telefonen, og peg på koden. Brug samme Wi-Fi som TV’et.';
+  }
+  draw(next.code||'');
+  seats.forEach((s,i)=>{
+   const now=next.seats[i];
+   s.b.className='seat'+(!now?' empty':now===1?' asleep':'')+(!now&&next.next===i+1?' next':'');
+   s.b.tabIndex=now?0:-1;s.b.disabled=!now;
+   if(s.was!==now){
+    s.b.querySelector('svg')?.remove();
+    if(now)s.b.insertAdjacentHTML('afterbegin',monkey(s.color,now===2));
+    if(now===2&&!first)s.b.classList.add('new');
+    s.was=now;
+   }
+  });
+  done.textContent=retry?'Prøv igen':next.seats.includes(2)?'Færdig':'Tilbage';
+  names();
+  if(first||!document.activeElement||document.activeElement===document.body||document.activeElement.disabled)done.focus();
+ }
+ done.onclick=()=>retry?Pair17.retry():Pair17.close();
+ document.addEventListener('keydown',e=>{
+  if(!/^Arrow/.test(e.key))return;
+  e.preventDefault();
+  const list=seats.map(s=>s.b).filter(b=>!b.disabled),i=list.indexOf(document.activeElement);
+  if(i<0){if(e.key!=='ArrowDown'&&list.length)list[0].focus();return}
+  if(e.key==='ArrowDown')done.focus();
+  else if(e.key==='ArrowRight')(list[i+1]||list[i]).focus();
+  else if(e.key==='ArrowLeft')(list[i-1]||list[i]).focus();
+ });
+ return {set};
+})();
+</script></html>

@@ -40,13 +40,13 @@ The launcher icon and banner are built from the inline brand vector in tv/home/i
 
 ## Connect
 
-For HTTPS, select Connect → HTTPS before scanning. The phone loads the GitHub Pages app from /kidsgames/remote/. The one-time invitation is a URL fragment. Pairing and reconnects require internet. The phone stores a separate credential in localStorage. The TV uses private Android preferences. Safari and a home-screen app may need separate pairing. Remove old slots under Enheder. Removing HTTPS devices requires internet.
+The Connect screen is android-tv/connect/pair.html. It shows one code at a time, for the next free color, and stays open so more phones can scan. The code is for the HTTPS page. If the TV cannot get one within 8 seconds, it shows a code for local HTTP instead. Codes are renewed before they expire. Select a monkey twice to remove its phone. A saved phone that scans again keeps its seat. The phone loads the GitHub Pages app from /kidsgames/remote/. The one-time invitation is a URL fragment. Pairing and reconnects require internet. The phone stores a separate credential in localStorage. The TV uses private Android preferences. Safari and a home-screen app may need separate pairing. Remove old slots under Enheder. Removing HTTPS devices requires internet.
 
 The TV runs the bundled WebRTC adapter in an isolated WebView. Supabase exchanges short-lived connection descriptions (including network candidates) via kp_connect and stores hashes of device credentials. Offers expire after 40 seconds and are purged on subsequent listens. Game input and pictures travel over the WebRTC data channel. No STUN or TURN service is configured. Both devices need local connectivity. If ICE fails, return to Connect and scan the initial HTTP code on a trusted network.
 
 Apply supabase/migrations in order for a fresh environment. Only the publishable key belongs in rtc.js. This is a private beta with a 100 TV cap. Before public rollout add admission controls and rate limits for device registration. Android builds regenerate remote/index.html, the web manifest and icons from bundled assets via tools/webremote.py. Publish remote/ together with its service worker.
 
-Press Up from Play, choose Connect and scan the single-use QR within two minutes. Use a trusted private Wi-Fi network without client isolation. The TV hosts the controller over local HTTP and WebSocket without encryption. No external service or phone installation is required. Repeat for each device (up to four sharing the same game controls). Use Connect → Enheder to forget a device. Leaving the TV app closes the server. Keep the physical remote for native system prompts.
+Press Up from Play, choose Connect and scan the single-use QR. Use a trusted private Wi-Fi network without client isolation. The TV hosts the controller over local HTTP and WebSocket without encryption. No external service or phone installation is required. Repeat for each device (up to four sharing the same game controls). Use Connect → Enheder to forget a device. Leaving the TV app closes the server. Keep the physical remote for native system prompts.
 
 In Hej Banan, Connect mirrors the Tamil quiz and its SVG choices. Tap the word to replay it on TV. The TV resolves the first answer per round and broadcasts feedback to all pads. Wrong answers enable a restart. Older hosts retain remote-only quiz controls.
 
@@ -94,7 +94,9 @@ look equally important) and exit (shows Tilbage). Images are PNG or WebP data UR
 string, so secrets stay private. `KuttiController.press(key, player)` gets
 `p<round>:<n>`, where n is 0 to 3 for choices and 90 or 91 for buttons. Navigate
 to `/connect` to open pairing. Older apps lack `players`, so check for it.
-Commit the regenerated remote/ files when android-tv/connect changes.
+Commit the regenerated remote/ files, version.txt included, when android-tv/connect
+changes. An open HTTPS page compares its build with version.txt before it connects
+and reloads itself when it is outdated.
 
 ## Sensors
 

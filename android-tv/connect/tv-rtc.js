@@ -64,6 +64,7 @@ const TV17=(()=>{
      if(Date.now()-last>=1000){last=Date.now();count=0}
      if(++count>40)return;
      if(data==='ping')send(slot,'mode '+messages.mode);
+     else if(data[0]==='c')send(slot,invite&&data.slice(1)===invite.slice(0,20)?'here':'other');
      else Bridge17.input(slot,data);
     };
    };

@@ -21,6 +21,7 @@ qr=${TV_QR_ARCHIVE:-"$out/jsqr.tgz"}
 if [[ ! -f "$qr" ]]; then
   curl -fsSL "https://registry.npmjs.org/jsqr/-/jsqr-1.4.0.tgz" -o "$qr"
 fi
+cp android-tv/connect/pair.html "$out/assets/"
 python3 android-tv/tools/controller.py "$out/assets/controller.html" "$qr"
 cat android-tv/connect/{rtc,tv-rtc}.js > "$out/assets/cloud.js"
 python3 android-tv/tools/webremote.py "$out/assets"

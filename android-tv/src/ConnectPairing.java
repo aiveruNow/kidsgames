@@ -2,13 +2,10 @@ package dk.kidsgames.tv.preview;
 
 import android.app.*;
 import android.content.Context;
-import android.graphics.*;
-import android.graphics.drawable.GradientDrawable;
 import android.net.*;
 import android.os.*;
-import android.util.TypedValue;
-import android.view.*;
-import android.widget.*;
+import android.webkit.*;
+import android.widget.Toast;
 import java.net.*;
 import java.util.concurrent.*;
 import io.nayuki.qrcodegen.QrCode;
@@ -28,12 +25,10 @@ final class ConnectPairing implements ConnectServer.Listener {
     private String latestQuiz="null",latestLayout="null";
     private String[] latestOwn;
     private volatile CloudConnect cloud;
-    private ImageView secureQR;
-    private TextView secureHelp;
     private boolean ensureCloud(){
         if(cloud!=null)return true;
         try{cloud=new CloudConnect(owner,this,server);return true;}
-        catch(Exception e){cloudError();return false;}
+        catch(Exception e){return false;}
     }
     void syncCloud(){
         if(cloud==null)return;
@@ -43,25 +38,15 @@ final class ConnectPairing implements ConnectServer.Listener {
         if(!"null".equals(latestQuiz))cloud.update("quiz",latestQuiz);
     }
     void cloudReady(String value){
-        ImageView target=secureQR;
-        if(target==null)return;
-        worker.execute(()->{
-            Bitmap qr=bitmap("https://aiverunow.github.io/kidsgames/remote/#"+value);
-            ui.post(()->{
-                if(secureQR!=target)return;
-                target.setImageBitmap(qr);
-                secureHelp.setText("Scan med din mobil på samme Wi-Fi. Internet kræves ved tilslutning. I Safari kan du vælge Del og Føj til hjemmeskærm.");
-            });
-        });
+        if(screen==null||next==0||local)return;
+        ui.removeCallbacks(fallback);
+        show("https://aiverunow.github.io/kidsgames/remote/#"+value);
     }
     void cloudError(){
-        toast("Kunne ikke kontakte Connect. Prøv igen.");
-        if(secureHelp!=null)secureHelp.setText("Gå tilbage og åbn Connect igen for den lokale kode.");
+        if(removing){removing=false;toast("Kunne ikke fjerne telefonen. Prøv igen.");}
+        else if(screen!=null&&next!=0&&code.isEmpty())localCode();
     }
-    void removed(int n){
-        if(dialog!=null)dialog.dismiss();
-        toast("Spiller "+n+" er fjernet");
-    }
+    void removed(int n){removing=false;}
     /** Sends each player their own screen. Nobody receives another player's secret. */
     void layouts(String[] data){
         latestOwn=data;
@@ -85,6 +70,7 @@ final class ConnectPairing implements ConnectServer.Listener {
         ConnectServer active=server;
         if(active!=null)worker.execute(()->active.layout(data));
     }
+    private static final String[] COLORS={"Rød","Blå","Gul","Grøn"};
     private boolean opening;
     private Dialog dialog;
     private String mode="menu";
@@ -148,7 +134,6 @@ final class ConnectPairing implements ConnectServer.Listener {
                     running=fresh;
                 }
                 ConnectServer active=running;
-                Bitmap code=displayCode&&active.count()<4?bitmap(active.invite()):null;
                 ui.post(()->{
                     if(ticket!=generation||owner.isDestroyed())return;
                     if(server!=active){
@@ -159,12 +144,12 @@ final class ConnectPairing implements ConnectServer.Listener {
                         String[] nowOwn=latestOwn;
                         worker.execute(()->{active.changeMode(nowMode);active.layout(nowLayout);if(nowOwn!=null)active.layouts(nowOwn);active.publish(nowQuiz);});
                     }
-                    if(displayCode){opening=false;display(code);}
+                    if(displayCode){opening=false;if(screen==null)display();else offer();}
                 });
             }catch(Exception e){
                 ui.post(()->{
                     if(ticket!=generation||owner.isDestroyed())return;
-                    if(displayCode){opening=false;toast("Tjek TV’ets Wi-Fi, og prøv igen.");}
+                    if(displayCode){opening=false;if(screen==null)display();failed=true;render();}
                     else if(attempt<5)ui.postDelayed(()->{
                         if(ticket==generation && server==null)start(false,attempt+1);
                     },2000);
@@ -172,163 +157,141 @@ final class ConnectPairing implements ConnectServer.Listener {
             }
         });
     }
-    private static Bitmap bitmap(String data){
-        QrCode qr=QrCode.encodeText(data,QrCode.Ecc.MEDIUM);
-        int size=(qr.size+8)*12;
-        Bitmap image=Bitmap.createBitmap(size,size,Bitmap.Config.ARGB_8888);
-        Canvas canvas=new Canvas(image);
-        canvas.drawColor(Color.WHITE);
-        Paint ink=new Paint();
-        ink.setColor(Color.BLACK);
-        for(int y=0;y<qr.size;y++)for(int x=0;x<qr.size;x++)if(qr.getModule(x,y))
-            canvas.drawRect(12*(x+4),12*(y+4),12*(x+5),12*(y+5),ink);
-        return image;
-    }
     private void toast(String msg){Toast.makeText(owner,msg,Toast.LENGTH_SHORT).show();}
-    private TextView label(String text,int size,int color){
-        TextView t=new TextView(owner);
-        t.setText(text);t.setTextColor(color);t.setTextSize(TypedValue.COMPLEX_UNIT_PX,size);
-        t.setGravity(Gravity.CENTER_VERTICAL);
-        return t;
+
+    // The screen is pair.html. It gets the four seats and the code for the next free one.
+    private static final int RENEW=105000; // A code lasts two minutes.
+    private WebView screen;
+    private int next;
+    private String code="",shown="";
+    private boolean local,failed,removing;
+    private long offered,opened;
+    private final Runnable fallback=this::localCode;
+    private final Runnable tick=new Runnable(){
+        @Override public void run(){
+            if(screen==null)return;
+            ConnectServer active=server;
+            long now=SystemClock.elapsedRealtime();
+            if(now-opened>600000){dialog.dismiss();return;}
+            // The next player can scan as soon as a seat is taken or freed.
+            if(active!=null&&!failed&&(next==0?active.count()<4:active.paired(next-1)||now-offered>RENEW))offer();
+            else render();
+            ui.postDelayed(this,400);
+        }
+    };
+    boolean open(){return dialog!=null;}
+    void close(){if(dialog!=null)dialog.dismiss();}
+    private void closed(){
+        dialog=null;
+        ui.removeCallbacks(tick);ui.removeCallbacks(fallback);
+        if(screen!=null)screen.destroy();
+        screen=null;
     }
-    private void display(Bitmap image){
-        int unit=Math.max(4,owner.getResources().getDisplayMetrics().heightPixels/100);
+    private void display(){
         Dialog d=new Dialog(owner,android.R.style.Theme_Material_NoActionBar_Fullscreen);
-        dialog=d;
-        LinearLayout row=new LinearLayout(owner);
-        row.setGravity(Gravity.CENTER);
-        row.setBackgroundColor(0xff080e17);
-        ImageView qr=new ImageView(owner);
-        if(image!=null){
-            qr.setImageBitmap(image);
-            qr.setContentDescription("Scan for at forbinde til KuttiPlay");
-            row.addView(qr,62*unit,62*unit);
-        }
-        LinearLayout side=new LinearLayout(owner);
-        side.setOrientation(LinearLayout.VERTICAL);
-        side.setGravity(Gravity.CENTER_VERTICAL);
-        side.setPadding(8*unit,0,0,0);
-        row.addView(side,90*unit,90*unit);
-        TextView name=label("KuttiPlay Connect",7*unit,0xff61eed2);
-        name.setTypeface(Typeface.DEFAULT_BOLD);
-        side.addView(name);
-        TextView help=label(image==null?"Fire enheder er gemt. Fjern en enhed for at tilføje en ny.":
-            "Scan for lokal styring på samme Wi-Fi. Vælg HTTPS for at få webappen.\n\nKoden gælder i 2 minutter.",4*unit,Color.WHITE);
-        help.setPadding(0,3*unit,0,4*unit);
-        side.addView(help);
-        LinearLayout actions=new LinearLayout(owner);
-        side.addView(actions);
-        TextView cancel=button("Tilbage",unit);
-        cancel.setOnClickListener(v->d.dismiss());
-        actions.addView(cancel);
-        if(image!=null){
-            TextView secure=button("HTTPS",unit);
-            actions.addView(secure);
-            secure.setOnClickListener(v->{
-                int slot=server.reserveCloud();
-                if(slot==0){d.dismiss();return;}
-                secureQR=qr;secureHelp=help;
-                secure.setEnabled(false);cancel.requestFocus();
-                name.setText("Connect · HTTPS");
-                qr.setImageDrawable(null);
-                help.setText("Henter sikker kode …");
-                if(ensureCloud())cloud.open(slot);
-            });
-        }
-        if(server.remembered()){
-            TextView manage=button("Enheder",unit);
-            manage.setOnClickListener(v->{
-                server.cancelInvite();
-                secureQR=null;secureHelp=null;
-                if(cloud!=null)cloud.cancel();
-                manageDevices(d,unit);
-            });
-            actions.addView(manage);
-        }
-        d.setContentView(row);
+        WebView view=new WebView(owner);
+        String page;
+        try{page=new String(ContentStore.read(owner.getAssets().open("pair.html"),65536),UTF_8);}
+        catch(java.io.IOException e){toast("Kunne ikke åbne Connect.");return;}
+        dialog=d;screen=view;
+        code=shown="";next=0;local=failed=removing=false;
+        opened=SystemClock.elapsedRealtime();
+        view.setBackgroundColor(0xff0e4547);
+        WebSettings settings=view.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setAllowFileAccess(false);
+        settings.setAllowContentAccess(false);
+        view.addJavascriptInterface(new Object(){
+            @JavascriptInterface public void close(){act(()->d.dismiss());}
+            @JavascriptInterface public void remove(int n){act(()->forget(n));}
+            @JavascriptInterface public void retry(){act(()->{failed=false;opening=true;start(true,0);});}
+            private void act(Runnable action){ui.post(()->{if(dialog==d)action.run();});}
+        },"Pair17");
+        view.setWebViewClient(new WebViewClient(){
+            @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){return true;}
+            @Override public void onPageFinished(WebView w,String url){if(screen==w){shown="";ui.removeCallbacks(tick);tick.run();}}
+        });
+        d.setContentView(view);
         d.setOnDismissListener(ignored->{
             if(dialog!=d)return;
-            secureQR=null;secureHelp=null;
+            closed();
             if(cloud!=null)cloud.cancel();
-            dialog=null;
             if(server!=null){
                 server.cancelInvite();
                 if(!server.remembered())stop();
             }
         });
         d.show();
-        cancel.requestFocus();
-        ui.postDelayed(()->{if(dialog==d && d.isShowing()){d.dismiss();toast("Åbn Connect igen for en ny kode.");}},120000);
+        view.requestFocus();
+        view.loadDataWithBaseURL("https://appassets.androidplatform.net/",page,"text/html","UTF-8",null);
     }
-    private void manageDevices(Dialog d,int unit){
-        LinearLayout list=new LinearLayout(owner);
-        list.setOrientation(LinearLayout.VERTICAL);
-        list.setGravity(Gravity.CENTER);
-        list.setBackgroundColor(0xff080e17);
-        list.addView(label("Gemte enheder",6*unit,0xff61eed2));
-        list.addView(label("Vælg en spiller for at fjerne parringen.",3*unit,Color.WHITE));
-        TextView back=button("Tilbage",unit);
-        back.setOnClickListener(v->d.dismiss());
-        list.addView(back);
-        for(int i=0;i<4;i++){
-            if(!server.paired(i))continue;
-            int slot=i;
-            String name="Spiller "+(slot+1)+(server.remoteId(i)!=null?" · HTTPS":"");
-            TextView remove=button(name+(server.connected(i)||cloud!=null&&cloud.online[i]?"   •   Tilsluttet":"   •   Offline"),unit);
-            remove.setOnClickListener(v->{
-                if(!remove.isSelected()){
-                    remove.setSelected(true);
-                    remove.setText("Tryk OK igen for at fjerne "+name);
-                    return;
-                }
-                ConnectServer current=server;
-                if(current.remoteId(slot)!=null){
-                    if(ensureCloud())cloud.forget(slot);
-                    return;
-                }
-                worker.execute(()->current.forget(slot));
-                d.dismiss();
-                toast(name+" er fjernet");
-            });
-            list.addView(remove);
+    /** Asks for a code online. Without internet, the TV makes one for the home network itself. */
+    private void offer(){
+        failed=local=false;
+        offered=SystemClock.elapsedRealtime();
+        int seat=server.reserveCloud();
+        if(seat!=next)code="";
+        next=seat;
+        ui.removeCallbacks(fallback);
+        if(seat==0){if(cloud!=null)cloud.cancel();}
+        else if(ensureCloud()){cloud.open(seat);ui.postDelayed(fallback,8000);}
+        else localCode();
+        render();
+    }
+    private void localCode(){
+        ui.removeCallbacks(fallback);
+        if(screen==null||next==0||server==null)return;
+        local=true;
+        if(cloud!=null)cloud.cancel();
+        show(server.invite());
+    }
+    private void show(String link){
+        QrCode qr=QrCode.encodeText(link,QrCode.Ecc.MEDIUM);
+        StringBuilder rows=new StringBuilder();
+        for(int y=0;y<qr.size;y++){
+            if(y>0)rows.append('\n');
+            for(int x=0;x<qr.size;x++)rows.append(qr.getModule(x,y)?'1':'0');
         }
-        d.setContentView(list);
-        back.requestFocus();
+        code=rows.toString();
+        render();
     }
-    private TextView button(String title,int unit){
-        TextView t=label(title,4*unit,Color.WHITE);
-        t.setFocusable(true);
-        t.setPadding(3*unit,2*unit,3*unit,2*unit);
-        t.setOnFocusChangeListener((v,selected)->{
-            GradientDrawable bg=new GradientDrawable();
-            bg.setCornerRadius(unit*2);
-            bg.setColor(selected?0xff61eed2:0xff162737);
-            t.setBackground(bg);
-            t.setTextColor(selected?0xff08121b:Color.WHITE);
-        });
-        return t;
+    private void render(){
+        ConnectServer active=server;
+        if(screen==null)return;
+        StringBuilder seats=new StringBuilder();
+        for(int i=0;i<4;i++)seats.append(i==0?"":",").append(active==null||!active.paired(i)?0:
+            active.connected(i)||cloud!=null&&cloud.online[i]?2:1);
+        String state="{seats:["+seats+"],next:"+next+",failed:"+failed+",code:"+org.json.JSONObject.quote(code)+"}";
+        if(state.equals(shown))return;
+        shown=state;
+        screen.evaluateJavascript("window.Pair||typeof Pair!=='undefined'?Pair.set("+state+"):0",null);
+    }
+    private void forget(int n){
+        ConnectServer active=server;
+        if(active==null||n<1||n>4||!active.paired(n-1))return;
+        if(active.remoteId(n-1)==null){worker.execute(()->active.forget(n-1));return;}
+        removing=true;
+        if(ensureCloud())cloud.forget(n-1);else cloudError();
     }
     @Override public void joined(ConnectServer source,int player){
         ui.post(()->{
             if(source!=server)return;
-            if(dialog!=null)dialog.dismiss();
-            toast("Spiller "+player+" er tilsluttet");
+            if(dialog==null)toast(COLORS[player-1]+" er tilsluttet");
         });
     }
     @Override public void input(ConnectServer source,int player,String action){
         ui.post(()->{
             if(server!=source)return;
-            if(dialog==null)owner.controllerKey(player,action);
-            else if("back".equals(action))dialog.dismiss();
+            if(dialog==null||action.startsWith("p")||"release".equals(action))owner.controllerKey(player,action);
+            else if("back".equals(action)||"ok".equals(action))dialog.dismiss();
         });
     }
     void stop(){
         opening=false;
         generation++;
-        secureQR=null;secureHelp=null;
         if(cloud!=null){cloud.stop();cloud=null;}
         server=null;
-        if(dialog!=null){dialog.dismiss();dialog=null;}
+        if(dialog!=null){dialog.dismiss();closed();}
         worker.execute(()->{if(running!=null){running.stop();running=null;}});
     }
     void destroy(){stop();ui.removeCallbacksAndMessages(null);worker.shutdown();}

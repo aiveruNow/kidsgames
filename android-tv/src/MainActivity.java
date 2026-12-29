@@ -29,7 +29,7 @@ public final class MainActivity extends Activity {
     void controllerKey(int player,String action){
         if(game==null)return;
         if(action.equals("release")){if(holding==player)releaseOK();return;}
-        if(!hasWindowFocus()||busy||isFinishing())return;
+        if(!hasWindowFocus()&&!(connect.open()&&action.startsWith("p"))||busy||isFinishing())return;
         if(action.startsWith("p")){
             game.evaluateJavascript("window.KuttiController && window.KuttiController.press("+org.json.JSONObject.quote(action)+","+player+")",null);
             return;
@@ -341,6 +341,8 @@ public final class MainActivity extends Activity {
         WebView w = new WebView(this); game=w;
         if(!menu)w.addJavascriptInterface(new Object(){
             @JavascriptInterface public String connected(){return connect.connected();}
+            /** The game begins, so Connect must not cover it. */
+            @JavascriptInterface public void playing(){runOnUiThread(()->{if(game==w)connect.close();});}
             @JavascriptInterface public void players(String data){
                 if(data==null||data.length()>1000000)return;
                 String[] own=new String[4];
