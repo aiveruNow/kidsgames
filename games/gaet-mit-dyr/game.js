@@ -60,6 +60,7 @@ function start(){
  if(joined().length<2)return;
  for(const p of players)p.score=p.gain=0;
  actor=null;
+ remote.playing?.();
  turn();
 }
 function turn(){

@@ -32,11 +32,57 @@ function connectRTC(code){
   }
  };
  timer=setTimeout(()=>ws.close(),35000);
+ function receive({data}){
+  if(closed||typeof data!=='string')return;
+  if(data.startsWith('+')){buffer+=data.slice(1);if(buffer.length>320000)ws.close();return}
+  if(data.startsWith('=')){data=buffer+data.slice(1);buffer=''}
+  if(data.startsWith('hello '))data=data.replace(/^hello (\d) /,'ready $1 '+code+' ');
+  ws.onmessage?.({data});
+ }
+ function use(p,channel){
+  pc=p;dc=channel;
+  dc.onclose=()=>ws.close();
+  pc.onconnectionstatechange=()=>{if(['closed','failed'].includes(pc.connectionState))ws.close()};
+  dc.onmessage=receive;
+ }
+ function opened(){clearTimeout(timer);ws.readyState=1;lastSeen=Date.now()}
+ // A saved phone that scans again keeps its seat, if the TV with the code is the one that knows it.
+ async function returning(saved){
+  const p=peer(),channel=p.createDataChannel('kuttiplay'),early=[];
+  let found=false;
+  try{
+   const result=new Promise(resolve=>{
+    channel.onopen=()=>channel.send('c'+code.slice(0,20));
+    channel.onclose=()=>resolve(false);
+    channel.onmessage=e=>{
+     if(e.data==='=here')resolve(true);
+     else if(e.data==='=other')resolve(false);
+     else early.push(e);
+    };
+   });
+   const request=await call('offer',saved,{sdp:await local(p,await p.createOffer())});
+   if(!request)return false;
+   let answer;
+   for(let n=0;!closed&&!answer&&n<8;n++){await delay(600);answer=await call('receive',saved,{request})}
+   if(!answer||closed)return false;
+   await p.setRemoteDescription({type:'answer',sdp:answer});
+   call('done',saved,{request}).catch(()=>{});
+   found=await Promise.race([result,delay(4000)])===true&&!closed;
+   if(!found)return false;
+   code=token=saved;invitation='';
+   history.replaceState(null,'',location.pathname);
+   use(p,channel);opened();
+   early.forEach(receive);
+   return true;
+  }catch{return false}finally{if(!found){channel.onclose=null;p.close()}}
+ }
  async function connect(){
   let saved='';
   try{saved=localStorage.getItem(storageKey)}catch{}
   if(await outdated(code,saved)||closed)return;
   if(code!==saved&&code!==window.kpSession){
+   if(/^[-_a-zA-Z0-9]{24}$/.test(saved)&&await returning(saved))return;
+   if(closed)return;
    const fresh=random();
    let slot=await call('claim',fresh,{code});
    if(!slot){paused=true;el('guide').textContent='Koden er udløbet. Åbn Connect på TV’et igen.';throw Error('expired')}
@@ -47,18 +93,9 @@ function connectRTC(code){
    history.replaceState(null,'',location.pathname);
   }
   if(closed)return;
-  pc=peer();
-  dc=pc.createDataChannel('kuttiplay');
-  dc.onclose=()=>ws.close();
-  pc.onconnectionstatechange=()=>{if(['closed','failed'].includes(pc.connectionState))ws.close()};
-  dc.onopen=()=>{clearTimeout(timer);ws.readyState=1;lastSeen=Date.now()};
-  dc.onmessage=({data})=>{
-   if(closed||typeof data!=='string')return;
-   if(data.startsWith('+')){buffer+=data.slice(1);if(buffer.length>320000)ws.close();return}
-   if(data.startsWith('=')){data=buffer+data.slice(1);buffer=''}
-   if(data.startsWith('hello '))data=data.replace(/^hello (\d) /,'ready $1 '+code+' ');
-   ws.onmessage?.({data});
-  };
+  const p=peer();
+  use(p,p.createDataChannel('kuttiplay'));
+  dc.onopen=opened;
   const sdp=await local(pc,await pc.createOffer());
   if(closed)return;
   const request=await call('offer',code,{sdp});
