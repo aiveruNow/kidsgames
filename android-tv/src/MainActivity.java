@@ -100,19 +100,24 @@ public final class MainActivity extends Activity {
     private void consoleSettings() {
         android.content.SharedPreferences prefs=getSharedPreferences("console",MODE_PRIVATE);
         boolean enabled=prefs.getBoolean("enabled",false);
-        new android.app.AlertDialog.Builder(this).setTitle("KuttiPlay konsoltilstand")
-            .setMessage(enabled?"Konsoltilstand er slået til. Tilgængelighedstjenesten skal også være aktiveret i Android.":"Åbn KuttiPlay automatisk, når Googles startskærm vises. Kræver din godkendelse i Android. Ingen skærmtekst læses.")
-            .setItems(new String[]{enabled?"Slå konsoltilstand fra":"Slå konsoltilstand til","Tilgængelighedsindstillinger","Android-indstillinger","Tilbage til Google TV"},(d,i)->{
-                if(i==0){prefs.edit().putBoolean("enabled",!enabled).apply();if(!enabled)openSettings(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS);}
-                if(i==1)openSettings(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS);
-                if(i==2)openSettings(android.provider.Settings.ACTION_SETTINGS);
-                if(i==3){
-                    prefs.edit().putBoolean("enabled",false).apply();
-                    android.content.Intent google=new android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_HOME).setPackage("com.google.android.apps.tv.launcherx");
-                    try{startActivity(google);}catch(android.content.ActivityNotFoundException e){openSettings(android.provider.Settings.ACTION_HOME_SETTINGS);}
-                }
-            }).setNegativeButton("Luk",null).show();
+        new UpdateDialog(this).heading("KuttiPlay konsoltilstand").icon("⌂")
+            .message(enabled?"Konsoltilstand: TIL. Android-tjenesten skal også være aktiveret.":"Konsoltilstand: FRA. Åbn KuttiPlay automatisk, når Googles startskærm vises. Ingen skærmtekst læses.")
+            .vertical()
+            .positive(enabled?"Slå konsoltilstand fra":"Slå konsoltilstand til",(dialog,i)->{
+                prefs.edit().putBoolean("enabled",!enabled).apply();
+                if(!enabled)openSettings(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS);
+                else consoleSettings();
+            })
+            .negative("Tilgængelighedsindstillinger",(dialog,i)->openSettings(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            .negative("Android-indstillinger",(dialog,i)->openSettings(android.provider.Settings.ACTION_SETTINGS))
+            .negative("Tilbage til Google TV",(dialog,i)->{
+                prefs.edit().putBoolean("enabled",false).apply();
+                android.content.Intent google=new android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_HOME).setPackage("com.google.android.apps.tv.launcherx");
+                try{startActivity(google);}catch(android.content.ActivityNotFoundException e){openSettings(android.provider.Settings.ACTION_HOME_SETTINGS);}
+            })
+            .negative("Luk",null).open();
     }
+
     private void openSettings(String action){
         try{startActivity(new android.content.Intent(action));}
         catch(android.content.ActivityNotFoundException e){notice("Indstillingen findes ikke på denne enhed.");}

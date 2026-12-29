@@ -21,7 +21,7 @@ final class UpdateDialog extends Dialog {
     private final LinearLayout panel, actions;
     private final TextView symbol, title, description;
     private Button primary;
-    private boolean loading;
+    private boolean loading, vertical;
     private ObjectAnimator spin;
     private final float scale;
     private int px(float n) { return Math.round(n*scale); }
@@ -77,6 +77,7 @@ final class UpdateDialog extends Dialog {
     }
     UpdateDialog heading(String text){ title.setText(text);return this; }
     UpdateDialog message(String text){description.setText(text);return this;}
+    UpdateDialog vertical(){vertical=true;actions.setOrientation(LinearLayout.VERTICAL);symbol.setVisibility(View.GONE);return this;}
     UpdateDialog loading(){loading=true;setCancelable(false);actions.setVisibility(View.GONE);return this;}
     UpdateDialog icon(String s){symbol.setText(s);return this;}
     private void paint(Button b,boolean selected){
@@ -94,8 +95,8 @@ final class UpdateDialog extends Dialog {
         paint(b,false);
         b.setOnFocusChangeListener((v,f)->paint(b,f));
         b.setOnClickListener(v->{dismiss();if(listener!=null)listener.onClick(this,which);});
-        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(px(120),px(42));
-        lp.setMargins(px(7),px(4),px(7),px(4));
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(px(vertical?390:120),px(vertical?38:42));
+        lp.setMargins(px(7),px(vertical?3:4),px(7),px(vertical?3:4));
         actions.addView(b,which==BUTTON_NEUTRAL?0:-1,lp);
         if(which==BUTTON_POSITIVE || primary==null) primary=b;
         return this;
