@@ -1,0 +1,28 @@
+"""Generate the Pages controller from the exact assets packed for Android."""
+import pathlib, shutil, sys
+Path=pathlib.Path
+assets=Path(sys.argv[1])
+dest=Path("remote")
+dest.mkdir(exist_ok=True)
+for icon in assets.glob("remote-*.png"):
+    shutil.copyfile(icon,dest/icon.name)
+(dest/"manifest.webmanifest").write_text((assets/"manifest.webmanifest").read_text().replace('"/','"./'))
+page=(assets/"controller.html").read_text()
+rtc='\n'.join(Path('android-tv/connect',x+'.js').read_text() for x in ('rtc','phone-rtc'))
+for old,new in [
+    ('<html lang="da">', '<html lang="da"><meta name="referrer" content="no-referrer">'),
+    ('"/remote-', '"./remote-'),('"/manifest.', '"./manifest.'),
+    ("const storageKey='kuttiplay.pair.v1';",rtc+"\nconst storageKey='kp.connect.17';\nif('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});"),
+    ("new WebSocket('ws://'+location.host+'/pad/'+token)","connectRTC(token)"),
+    ('Date.now()-lastSeen>5500','ws.readyState===1&&Date.now()-lastSeen>12000'),
+    ("replaceState(null,'','/')","replaceState(null,'',location.pathname)"),
+    ("!standalone&&saved&&location.pathname==='/'","!standalone&&saved"),
+    ("url.protocol!=='http:'||url.hostname!==location.hostname||!url.port||","url.origin!==location.origin||"),
+    ("url.pathname!=='/'","url.pathname!==location.pathname"),
+    ("if(++attempts>=2)","if(paused){el('lost').hidden=false;return}\n  if(++attempts>=2)"),
+    ("if(!token){token=invitation;invitation=''}","if(invitation){token=invitation;invitation=''}"),
+    ("if(token&&!paused)invitation=next;\n else {token=next;invitation=''}","token=next;invitation=''")
+]:
+    assert old in page,old
+    page=page.replace(old,new)
+(dest/'index.html').write_text(page)

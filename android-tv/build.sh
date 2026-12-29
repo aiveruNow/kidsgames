@@ -22,6 +22,8 @@ if [[ ! -f "$qr" ]]; then
   curl -fsSL "https://registry.npmjs.org/jsqr/-/jsqr-1.4.0.tgz" -o "$qr"
 fi
 python3 android-tv/tools/controller.py "$out/assets/controller.html" "$qr"
+cat android-tv/connect/{rtc,tv-rtc}.js > "$out/assets/cloud.js"
+python3 android-tv/tools/webremote.py "$out/assets"
 host="$out/host"
 mkdir "$host"
 java -m jdk.compiler/com.sun.tools.javac.Main -cp "$json" -d "$host" android-tv/src/{Catalog,ContentStore}.java android-tv/tools/Pack.java android-tv/tests/*.java

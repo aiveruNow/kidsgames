@@ -1,4 +1,4 @@
-# KuttiPlay TV 0.16
+# KuttiPlay TV 0.17
 
 Android TV 8+ with System WebView. The APK includes an offline snapshot. Install over a build signed with the same private key to retain progress. Keep that key outside the repository. This preview package is for testing.
 
@@ -36,13 +36,19 @@ The launcher icon and banner are built from the inline brand vector in tv/home/i
 
 ## Connect
 
-Press Up from Play, choose Connect and scan the single-use QR within two minutes. Use a trusted private Wi-Fi network without client isolation. The TV hosts the controller over local HTTP and WebSocket without encryption. No external service or phone installation is required. Repeat for each device (up to four sharing the same game controls). Use Connect → Administrer enheder to forget a device. Leaving the TV app closes the server. Keep the physical remote for native system prompts.
+For HTTPS, select Connect → HTTPS before scanning. The phone loads the GitHub Pages app from /kidsgames/remote/. The one-time invitation is a URL fragment. Pairing and reconnects require internet. The phone stores a separate credential in localStorage. The TV uses private Android preferences. Safari and a home-screen app may need separate pairing. Remove old slots under Enheder. Removing HTTPS devices requires internet.
+
+The TV runs the bundled WebRTC adapter in an isolated WebView. Supabase exchanges short-lived connection descriptions (including network candidates) via kp_connect and stores hashes of device credentials. Offers expire after 40 seconds and are purged on subsequent listens. Game input and pictures travel over the WebRTC data channel. No STUN or TURN service is configured. Both devices need local connectivity. If ICE fails, return to Connect and scan the initial HTTP code on a trusted network.
+
+Apply supabase/migrations in order for a fresh environment. Only the publishable key belongs in rtc.js. This is a private beta with a 100 TV cap. Before public rollout add admission controls and rate limits for device registration. Android builds regenerate remote/index.html, the web manifest and icons from bundled assets via tools/webremote.py. Publish remote/ together with its service worker.
+
+Press Up from Play, choose Connect and scan the single-use QR within two minutes. Use a trusted private Wi-Fi network without client isolation. The TV hosts the controller over local HTTP and WebSocket without encryption. No external service or phone installation is required. Repeat for each device (up to four sharing the same game controls). Use Connect → Enheder to forget a device. Leaving the TV app closes the server. Keep the physical remote for native system prompts.
 
 In Hej Banan, Connect mirrors the Tamil quiz and its SVG choices. Tap the word to replay it on TV. The TV resolves the first answer per round and broadcasts feedback to all pads. Wrong answers enable a restart. Older hosts retain remote-only quiz controls.
 
 The controller build takes game names from tv/catalog.json and illustrations from tv/home. The default action is OK. Only the active Hej Banan WebView can enable HOP while ready or playing. Arrow, OK, hold and Back commands stay identical across themes.
 
-Connect 0.14 uses TCP port 41783 on private Wi-Fi/Ethernet while the app is visible. Save the paired page as a Safari bookmark after the first connection. Four slots persist in private Android preferences and browser localStorage. Connect → Administrer enheder revokes a slot. The browser retries the saved address automatically. Use only a trusted LAN as HTTP and WebSocket traffic are unencrypted. After an IP change, cleared browser data or switching browsers, remove the old slot and pair again. Reserve the TV address on your router for stability.
+Connect 0.14 uses TCP port 41783 on private Wi-Fi/Ethernet while the app is visible. Save the paired page as a Safari bookmark after the first connection. Four slots persist in private Android preferences and browser localStorage. Connect → Enheder revokes a slot. The browser retries the saved address automatically. Use only a trusted LAN as HTTP and WebSocket traffic are unencrypted. After an IP change, cleared browser data or switching browsers, remove the old slot and pair again. Reserve the TV address on your router for stability.
 
 KuttiPlay Remote 0.15 serves the web manifest and home-screen icons directly from the TV. Tap the logo in Safari for setup. Start the TV app first. The HTTP origin cannot use a service worker for an offline launch. If standalone storage is separate, scan once from inside Remote and remove the old Safari slot if unused.
 

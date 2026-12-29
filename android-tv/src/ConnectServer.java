@@ -75,6 +75,25 @@ final class ConnectServer extends NanoWSD {
     synchronized boolean remembered(){return count()>0;}
     synchronized boolean paired(int i){return resume[i]!=null;}
     synchronized boolean connected(int i){return pads[i]!=null;}
+    synchronized int reserveCloud(){
+        cancelInvite();
+        for(int i=0;i<4;i++)if(!paired(i))return i+1;
+        return 0;
+    }
+    synchronized String remoteId(int i){
+        return paired(i)&&resume[i].startsWith("rtc:")?resume[i].substring(4):null;
+    }
+    synchronized boolean hasCloud(){
+        for(int i=0;i<4;i++)if(remoteId(i)!=null)return true;
+        return false;
+    }
+    synchronized boolean registerCloud(int i,String id){
+        if(i<0||i>=4||id==null||!id.matches("[0-9a-f-]{36}"))return false;
+        if(paired(i))return id.equals(remoteId(i));
+        resume[i]="rtc:"+id;
+        devices.save(i,resume[i]);
+        return true;
+    }
     void forget(int i){
         Pad old;
         synchronized(this){

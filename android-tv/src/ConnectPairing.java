@@ -26,8 +26,43 @@ final class ConnectPairing implements ConnectServer.Listener {
         public void save(int i,String key){prefs.edit().putString("pad"+i,key).apply();}
     };
     private String latestQuiz="null",latestLayout="null";
+    private CloudConnect cloud;
+    private ImageView secureQR;
+    private TextView secureHelp;
+    private boolean ensureCloud(){
+        if(cloud!=null)return true;
+        try{cloud=new CloudConnect(owner,this,server);return true;}
+        catch(Exception e){cloudError();return false;}
+    }
+    void syncCloud(){
+        if(cloud==null)return;
+        cloud.update("mode",mode);
+        cloud.update("layout",latestLayout);
+        if(!"null".equals(latestQuiz))cloud.update("quiz",latestQuiz);
+    }
+    void cloudReady(String value){
+        ImageView target=secureQR;
+        if(target==null)return;
+        worker.execute(()->{
+            Bitmap qr=bitmap("https://aiverunow.github.io/kidsgames/remote/#"+value);
+            ui.post(()->{
+                if(secureQR!=target)return;
+                target.setImageBitmap(qr);
+                secureHelp.setText("Scan med din mobil på samme Wi-Fi. Internet kræves ved tilslutning. I Safari kan du vælge Del og Føj til hjemmeskærm.");
+            });
+        });
+    }
+    void cloudError(){
+        toast("Kunne ikke kontakte Connect. Prøv igen.");
+        if(secureHelp!=null)secureHelp.setText("Gå tilbage og åbn Connect igen for den lokale kode.");
+    }
+    void removed(int n){
+        if(dialog!=null)dialog.dismiss();
+        toast("Spiller "+n+" er fjernet");
+    }
     void layout(String data){
         latestLayout=data;
+        if(cloud!=null)cloud.update("layout",data);
         ConnectServer active=server;
         if(active!=null)worker.execute(()->active.layout(data));
     }
@@ -46,10 +81,12 @@ final class ConnectPairing implements ConnectServer.Listener {
         mode=id==null?"menu":id;
         ConnectServer active=server;
         String next=mode;
+        if(cloud!=null){cloud.update("quiz","null");cloud.update("mode",next);}
         if(active!=null)worker.execute(()->active.changeMode(next));
     }
     void quiz(String data){
         latestQuiz=data;
+        if(cloud!=null)cloud.update("quiz",data);
         ConnectServer active=server;
         if(active!=null)worker.execute(()->active.publish(data));
     }
@@ -96,7 +133,9 @@ final class ConnectPairing implements ConnectServer.Listener {
                 ui.post(()->{
                     if(ticket!=generation||owner.isDestroyed())return;
                     if(server!=active){
+                        if(cloud!=null){cloud.stop();cloud=null;}
                         server=active;
+                        if(active.hasCloud())ensureCloud();
                         String nowMode=mode,nowQuiz=latestQuiz,nowLayout=latestLayout;
                         worker.execute(()->{active.changeMode(nowMode);active.layout(nowLayout);active.publish(nowQuiz);});
                     }
@@ -139,8 +178,8 @@ final class ConnectPairing implements ConnectServer.Listener {
         LinearLayout row=new LinearLayout(owner);
         row.setGravity(Gravity.CENTER);
         row.setBackgroundColor(0xff080e17);
+        ImageView qr=new ImageView(owner);
         if(image!=null){
-            ImageView qr=new ImageView(owner);
             qr.setImageBitmap(image);
             qr.setContentDescription("Scan for at forbinde til KuttiPlay");
             row.addView(qr,62*unit,62*unit);
@@ -154,7 +193,7 @@ final class ConnectPairing implements ConnectServer.Listener {
         name.setTypeface(Typeface.DEFAULT_BOLD);
         side.addView(name);
         TextView help=label(image==null?"Fire enheder er gemt. Fjern en enhed for at tilføje en ny.":
-            "Scan på samme Wi-Fi. I Safari vælger du Del og Føj til hjemmeskærm.\n\nKoden gælder i 2 minutter.",4*unit,Color.WHITE);
+            "Scan for lokal styring på samme Wi-Fi. Vælg HTTPS for at få webappen.\n\nKoden gælder i 2 minutter.",4*unit,Color.WHITE);
         help.setPadding(0,3*unit,0,4*unit);
         side.addView(help);
         LinearLayout actions=new LinearLayout(owner);
@@ -162,10 +201,26 @@ final class ConnectPairing implements ConnectServer.Listener {
         TextView cancel=button("Tilbage",unit);
         cancel.setOnClickListener(v->d.dismiss());
         actions.addView(cancel);
+        if(image!=null){
+            TextView secure=button("HTTPS",unit);
+            actions.addView(secure);
+            secure.setOnClickListener(v->{
+                int slot=server.reserveCloud();
+                if(slot==0){d.dismiss();return;}
+                secureQR=qr;secureHelp=help;
+                secure.setEnabled(false);cancel.requestFocus();
+                name.setText("Connect · HTTPS");
+                qr.setImageDrawable(null);
+                help.setText("Henter sikker kode …");
+                if(ensureCloud())cloud.open(slot);
+            });
+        }
         if(server.remembered()){
-            TextView manage=button("Administrer enheder",unit);
+            TextView manage=button("Enheder",unit);
             manage.setOnClickListener(v->{
                 server.cancelInvite();
+                secureQR=null;secureHelp=null;
+                if(cloud!=null)cloud.cancel();
                 manageDevices(d,unit);
             });
             actions.addView(manage);
@@ -173,6 +228,8 @@ final class ConnectPairing implements ConnectServer.Listener {
         d.setContentView(row);
         d.setOnDismissListener(ignored->{
             if(dialog!=d)return;
+            secureQR=null;secureHelp=null;
+            if(cloud!=null)cloud.cancel();
             dialog=null;
             if(server!=null){
                 server.cancelInvite();
@@ -196,8 +253,8 @@ final class ConnectPairing implements ConnectServer.Listener {
         for(int i=0;i<4;i++){
             if(!server.paired(i))continue;
             int slot=i;
-            String name="Spiller "+(slot+1);
-            TextView remove=button(name+(server.connected(i)?"   •   Tilsluttet":"   •   Offline"),unit);
+            String name="Spiller "+(slot+1)+(server.remoteId(i)!=null?" · HTTPS":"");
+            TextView remove=button(name+(server.connected(i)||cloud!=null&&cloud.online[i]?"   •   Tilsluttet":"   •   Offline"),unit);
             remove.setOnClickListener(v->{
                 if(!remove.isSelected()){
                     remove.setSelected(true);
@@ -205,6 +262,10 @@ final class ConnectPairing implements ConnectServer.Listener {
                     return;
                 }
                 ConnectServer current=server;
+                if(current.remoteId(slot)!=null){
+                    if(ensureCloud())cloud.forget(slot);
+                    return;
+                }
                 worker.execute(()->current.forget(slot));
                 d.dismiss();
                 toast(name+" er fjernet");
@@ -244,6 +305,8 @@ final class ConnectPairing implements ConnectServer.Listener {
     void stop(){
         opening=false;
         generation++;
+        secureQR=null;secureHelp=null;
+        if(cloud!=null){cloud.stop();cloud=null;}
         server=null;
         if(dialog!=null){dialog.dismiss();dialog=null;}
         worker.execute(()->{if(running!=null){running.stop();running=null;}});
