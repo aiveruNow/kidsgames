@@ -1,40 +1,83 @@
 <!doctype html>
 <html lang="da">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Vanakkam</title>
 <style>
-body{margin:0;height:100vh;background:#081729;color:white;display:grid;place-items:center;text-align:center;font:600 4vh system-ui,sans-serif}
-main{width:90vw}
-h1{font-size:13vh;line-height:1.55;margin:0;color:#61eed2}
-p{margin:0 0 7vh;font-size:6vh}
-#feedback{font-size:4.7vh;min-height:8vh}
-small{display:block;color:#b8cce1;margin-top:3vh;font-size:3.3vh}
-[data-state="10"],[data-state="1"]{color:#61eed2}
-[data-state="2"]{color:#ffcb60}
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#201b50 url(sky.svg) center/100% 100%;color:white;text-align:center;font:700 4vh ui-rounded,"Trebuchet MS",system-ui,sans-serif}
+main{height:100vh;display:flex;align-items:center;justify-content:center;flex-direction:column}
+figure{margin:0;height:32vh;position:relative;display:grid;place-items:center}
+img{height:30vh;animation:float 3s ease-in-out infinite}
+figure:before,figure:after{content:'✦';position:absolute;left:-6vh;top:8%;color:#ffe27d;font-size:6vh;transform:rotate(12deg)}
+figure:after{left:auto;right:-5vh;color:#82ffed;top:59%;font-size:4vh}
+h1{font-size:min(12vh,12vw);line-height:1.55;margin:2vh 0 0;text-shadow:0 .6vh 0 #16103c55}
+p{margin:0 0 6vh;font-size:5.2vh;line-height:1.25;color:#85ffee}
+span{color:#ddd9ff}
+#feedback{font-size:4.15vh;min-height:7vh;display:flex;align-items:center;gap:1.5vh}
+#feedback:before{content:'';background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%2385ffee' stroke-width='2.2' stroke-linecap='round'%3E%3Crect x='9' y='2' width='6' height='13' rx='3'/%3E%3Cpath d='M5 11a7 7 0 0 0 14 0m-7 7v4'/%3E%3C/g%3E%3C/svg%3E");width:5vh;height:5vh}
+[data-state=win] #feedback,[data-state=retry] #feedback{font-size:5.6vh;color:#85ffee;animation:pop .4s ease-out}
+[data-state=retry] #feedback{color:#ffda8b}
+[data-state=win] #feedback:before,[data-state=retry] #feedback:before{display:none}
+[data-state=win] img{animation:hop .87s ease-in-out}
+[data-state=retry] img{animation:wiggle .67s ease-in-out}
+[data-state=listen] img{animation:listen .72s ease-in-out infinite alternate}
+i{position:absolute;width:1.3vh;height:3vh;border-radius:.5vh;opacity:0}
+[data-state=win] i{animation:burst 1.15s ease-out both}
+@keyframes float{50%{transform:translateY(-1.3vh) rotate(4deg)}}
+@keyframes listen{to{transform:rotate(-12deg) scale(1.09)}}
+@keyframes hop{18%{transform:scale(1.13,.85)}48%{transform:translateY(-6vh) rotate(-13deg) scale(1.12)}74%{transform:rotate(11deg) scale(.96,1.05)}}
+@keyframes wiggle{20%,60%{transform:translateX(-2vh) rotate(-10deg)}40%,80%{transform:translateX(2vh) rotate(9deg)}}
+@keyframes burst{0%{opacity:0;transform:translate(0,0)}15%,65%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(330deg)}}
+@keyframes pop{from{transform:scale(.75);opacity:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 <main>
+<figure><img src="star.svg" alt=""></figure>
 <h1 lang="ta">வணக்கம்</h1>
-<p>Vanakkam · Hej</p>
-<div id="feedback" role="status">Sig Vanakkam på mobilen, og gentag ordet</div>
-<small>Brug Connect → HTTPS på TV’et og Safari på mobilen</small>
+<p>Vanakkam <span>· Hej</span></p>
+<div id="feedback" role="status">Tryk på mikrofonen og sig Vanakkam</div>
 </main>
 <script>
-const round=Date.now();
-const messages=['Jeg lytter …','✓ Flot! Jeg hørte Vanakkam','Prøv igen. Sig Vanakkam','Ingen tale registreret. Prøv igen','Tjek talegenkendelse på mobilen','Tale registreret, men intet ord genkendt','Intet svar fra taletjenesten. Prøv igen','Tale registreret …','Stoppet','Tryk og gentag Vanakkam','✓ Det ligner dit eksempel!','Lydene er forskellige. Prøv igen'];
-const feedback=document.getElementById('feedback');
-let timer;
+const round=Date.now(),feedback=document.querySelector('#feedback'),figure=document.querySelector('figure');
+for(let j=0;j<20;j++){
+ const i=document.createElement('i'),a=j*Math.PI/10,r=j%2?34:49;
+ i.style.setProperty('--x',r*Math.cos(a)+'vh');
+ i.style.setProperty('--y',r*.68*Math.sin(a)+'vh');
+ i.style.background=['#85ffee','#ff9ec6','#ffdb62','#fff'][j%4];
+ figure.insertBefore(i,figure.firstChild);
+}
+let ctx,timer;
+function fx(win){
+ try{
+  ctx??=new AudioContext();
+  ctx.resume().catch(()=>{});
+  function blip(delay,from,to,duration,volume){
+   const t=ctx.currentTime+delay,o=ctx.createOscillator(),g=ctx.createGain();
+   o.frequency.setValueAtTime(from,t);o.frequency.exponentialRampToValueAtTime(to,t+duration*.75);
+   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(volume,t+.012);
+   g.gain.exponentialRampToValueAtTime(.0001,t+duration);
+   o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+duration);
+  }
+  if(win){blip(0,610,1080,.23,.17);blip(.13,1150,1590,.38,.14);blip(.17,2300,3180,.25,.034)}
+  else{blip(0,420,245,.21,.18);blip(.19,310,168,.32,.16)}
+ }catch{}
+}
+function show(state,text){
+ clearTimeout(timer);
+ document.body.dataset.state=state;
+ feedback.textContent=text;
+ if(state)timer=setTimeout(()=>show('','Tryk på mikrofonen og sig Vanakkam'),state==='listen'?15000:3600);
+}
 window.KuttiController={press(key){
  const [id,n]=key.split(':');
  if(id!=='p'+round||!/^(?:[0-9]|1[01])$/.test(n))return;
- clearTimeout(timer);
- feedback.textContent=messages[n];
- feedback.dataset.state=n;
- if(n==='0'||n==='7')timer=setTimeout(()=>{feedback.textContent='Intet resultat fra mobilen. Tjek forbindelsen.'},17000);
+ if(n==='0'||n==='7')show('listen','Jeg lytter …');
+ else if(['1','10','2','11'].includes(n)){
+  const win=n==='1'||n==='10';
+  show(win?'win':'retry',win?'Flot klaret!':'Prøv igen');fx(win);
+ }else show('',n==='3'?'Tal lidt tættere på mikrofonen':n==='4'?'Tjek mikrofonen på mobilen':'Tryk på mikrofonen og sig Vanakkam');
 }};
-window.KuttiRemote?.layout(JSON.stringify({
- game:'vanakkam',round,items:[],
- profile:{version:1,title:'Vanakkam',layout:'speech',localWord:true}
-}));
+window.KuttiRemote?.layout(JSON.stringify({game:'vanakkam',round,items:[],profile:{version:1,title:'Vanakkam',layout:'speech',localWord:true}}));
 </script>
 </html>

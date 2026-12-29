@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 810" preserveAspectRatio="none">
+<defs>
+<linearGradient id="s" x2="0" y2="1"><stop stop-color="#101439"/><stop offset=".5" stop-color="#252061"/><stop offset="1" stop-color="#6341ae"/></linearGradient>
+<radialGradient id="h"><stop stop-color="#735ee7" stop-opacity=".52"/><stop offset="1" stop-color="#48329e" stop-opacity="0"/></radialGradient>
+<pattern id="p" width="330" height="304" patternUnits="userSpaceOnUse"><g fill="#d8d9ff" opacity=".52"><circle cx="73" cy="79" r="2"/><circle cx="246" cy="224" r="2.3"/><circle cx="183" cy="146" r="1.5"/><circle cx="39" cy="272" r="1.5"/><circle cx="322" cy="52" r="1.4"/></g></pattern>
+</defs>
+<path fill="url(#s)" d="M0 0H1440V810H0Z"/><ellipse fill="url(#h)" cx="720" cy="260" rx="620" ry="460"/>
+<path fill="url(#p)" d="M0 0H1440V810H0Z"/>
+<path fill="#554297" d="M0 580Q115 555 166 631Q280 596 392 738L920 810Q1120 653 1250 664Q1328 552 1440 585V810H0"/>
+<path fill="#363078" d="M0 624Q92 603 137 684Q276 647 370 776L885 810Q1075 699 1190 735Q1327 604 1440 657V810H0"/>
+<path fill="#201f55" d="M0 680Q185 670 429 810H0M1440 698Q1270 672 1040 810H1440"/>
+</svg>
