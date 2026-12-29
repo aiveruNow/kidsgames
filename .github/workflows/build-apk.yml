@@ -5,7 +5,8 @@ on:
     branches: [main]
     paths:
       - 'android-tv/**'
-      - 'games/hej-banan/**'
+      - 'games/**'
+      - 'tv/**'
       - 'shared/**'
       - 'icons/icon-192.png'
       - '.github/workflows/build-apk.yml'
@@ -24,9 +25,9 @@ jobs:
           echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
           echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
-          if ! command -v convert || ! fc-match 'DejaVu Sans' | grep -q DejaVu; then
+          if ! python3 -c "import ctypes; ctypes.CDLL('librsvg-2.so.2')" || ! command -v convert || ! fc-match 'DejaVu Sans' | grep -q DejaVu; then
             sudo apt-get update
-            sudo apt-get install -y imagemagick fonts-dejavu-core
+            sudo apt-get install -y librsvg2-2 imagemagick fonts-dejavu-core
           fi
       - name: Build and verify APK
         run: bash android-tv/build.sh
