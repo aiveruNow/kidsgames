@@ -2,6 +2,6 @@
     android:accessibilityEventTypes="typeWindowStateChanged"
     android:packageNames="com.google.android.apps.tv.launcherx,com.google.android.tvlauncher"
     android:accessibilityFeedbackType="feedbackGeneric"
-    android:notificationTimeout="100"
+    android:notificationTimeout="0"
     android:canRetrieveWindowContent="false"
     android:description="@string/console_accessibility_description" />
