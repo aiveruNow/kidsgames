@@ -44,7 +44,7 @@ function shuffle(list){
 
 const players=colors.map((color,i)=>({n:i+1,color,joined:false,score:0,passed:false,gain:0}));
 const joined=()=>players.filter(p=>p.joined);
-let phase='lobby',actor=null,animal=null,deck=[],asker=null,asked=0,said='',online=new Set(),missing=0,solver=null,ticket=0;
+let phase='lobby',actor=null,animal=null,deck=[],asker=null,asked=0,said='',answers=[],online=new Set(),missing=0,solver=null,ticket=0;
 
 function draw(){
  if(!deck.length)deck=shuffle(deckAll).filter(a=>a!==animal);
@@ -69,7 +69,8 @@ function turn(){
  // The next seat after the current one that belongs to a player.
  actor=list.find(p=>actor&&p.n>actor.n)||list[0];
  for(const p of players){p.passed=false;p.gain=0}
- solver=asker=null;asked=0;said='';hint=Math.floor(Math.random()*hints.length);missing=0;
+ solver=asker=null;asked=0;answers=[];said='';hint=Math.floor(Math.random()*hints.length);missing=0;
+ round++;
  draw();
  phase='ready';
  chime([523,659]);
@@ -92,7 +93,7 @@ async function answer(yes){
  const mine=++ticket;
  said=yes?'Ja':'Nej';
  if(phase==='guess'&&yes){finish(asker);return}
- if(phase==='ask')asked++;
+ if(phase==='ask'){asked++;answers.push(yes)}
  phase='said';
  yes?chime([523,784]):chime([330,262],'sine');
  update();
@@ -168,31 +169,82 @@ function phones(){
  if(changed)remote.players(JSON.stringify(packets));
 }
 
-function monkey(c,d){
- return `<svg viewBox="-70 -85 140 170"><g fill="none" stroke="${d}" stroke-width="17" stroke-linecap="round"><path d="M-22 22Q-58 0-10-66M22 22Q58 10 8-40M-16 58Q-46 74-6 80M16 58Q46 66 6 70"/><path stroke-width="9" d="M18 62Q72 88 62 44Q58 28 48 38"/></g><ellipse cy="40" rx="30" ry="34" fill="${c}"/><ellipse cy="44" rx="18" ry="23" fill="#ffe3b8"/><g fill="${c}"><circle cx="-41" cy="-10" r="15"/><circle cx="41" cy="-10" r="15"/><circle cy="-12" r="39"/></g><g fill="#ffbd8f"><circle cx="-42" cy="-10" r="8"/><circle cx="42" cy="-10" r="8"/></g><path d="M0-30C-26-50-36-14-26-4-42 32 42 32 26-4 36-14 26-50 0-30" fill="#ffe3b8"/><g fill="#291b21"><ellipse cx="-12" cy="-13" rx="5" ry="7"/><ellipse cx="12" cy="-13" rx="5" ry="7"/><path d="M-12 2Q0 7 12 2 0 23-12 2"/></g><g fill="#fff"><circle cx="-10" cy="-16" r="2.2"/><circle cx="14" cy="-16" r="2.2"/></g></svg>`;
+// Graphics. Everything is drawn once and then only moved.
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function move(node,frames,duration,options){
+ if(calm)return null;
+ return node.animate(frames,{duration,easing:'ease-out',...options});
 }
+function monkey(c,d){
+ return `<svg viewBox="-70 -90 140 170"><g fill="none" stroke="${d}" stroke-width="17" stroke-linecap="round"><path d="M-22 22Q-62-6-9-76M22 22Q60 6 9-46M-16 56Q-42 70-8 78M16 56Q42 62 8 66"/><path stroke-width="9" d="M18 60Q72 84 62 42Q58 26 48 36"/></g><ellipse cy="38" rx="30" ry="34" fill="${c}"/><path d="M-27 52a30 34 0 0 0 54 0q-27 14-54 0" fill="${d}" opacity=".35"/><ellipse cy="42" rx="18" ry="22" fill="#ffe3b8"/><g fill="${c}"><circle cx="-41" cy="-12" r="15"/><circle cx="41" cy="-12" r="15"/><circle cy="-14" r="39"/></g><path d="M-8-50Q-14-66 0-64 -2-58 4-54 10-62 14-56 12-50 6-48z" fill="${c}"/><g fill="#ffbd8f"><circle cx="-42" cy="-12" r="8"/><circle cx="42" cy="-12" r="8"/></g><path d="M0-32C-26-52-36-16-26-6-42 30 42 30 26-6 36-16 26-52 0-32" fill="#ffe3b8"/><g fill="#ff9d86" opacity=".55"><circle cx="-23" cy="2" r="5"/><circle cx="23" cy="2" r="5"/></g><g fill="#291b21"><ellipse cx="-12" cy="-15" rx="5.4" ry="7.4"/><ellipse cx="12" cy="-15" rx="5.4" ry="7.4"/><path d="M-12 0Q0 5 12 0 0 21-12 0"/></g><path d="M-6 8Q0 5 6 8 0 14-6 8" fill="#f2726b"/><g fill="#fff"><circle cx="-10" cy="-18" r="2.4"/><circle cx="14" cy="-18" r="2.4"/></g></svg>`;
+}
+const paw='<g><ellipse cy="13" rx="19" ry="16"/><ellipse cx="-23" cy="-5" rx="7.5" ry="10.5" transform="rotate(-24 -23 -5)"/><ellipse cx="-8.500" cy="-18" rx="8" ry="11.5" transform="rotate(-8 -8.5 -18)"/><ellipse cx="8.500" cy="-18" rx="8" ry="11.5" transform="rotate(8 8.5 -18)"/><ellipse cx="23" cy="-5" rx="7.5" ry="10.5" transform="rotate(24 23 -5)"/></g>';
+const at=(x,y,k,r)=>`<g transform="translate(${x} ${y}) scale(${k}) rotate(${r})">${paw}</g>`;
+const cardBack=mark=>`<svg viewBox="0 0 165 205"><g fill="#fff" opacity=".17">${at(28,34,.55,-24)}${at(136,28,.5,20)}${at(24,168,.5,16)}${at(138,172,.55,-18)}</g>${mark?'<text x="82" y="146" text-anchor="middle" font-size="128" font-weight="900" fill="#fffdf4">?</text>':`<g fill="#fffdf4">${at(82,104,1.75,0)}</g>`}</svg>`;
+const check='<path d="M5 13l5 5L20 7" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>';
+const cross='<path d="M6 6l12 12M18 6L6 18" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>';
+const stampOf=yes=>`<svg viewBox="0 0 100 100"><circle cx="50" cy="54" r="45" fill="#06292c" opacity=".35"/><circle cx="50" cy="49" r="46" fill="#fffdf4"/><circle cx="50" cy="49" r="39" fill="${yes?'#35b45c':'#e4574d'}"/><g transform="translate(17 16) scale(2.75)">${yes?check:cross}</g></svg>`;
+const cup='<svg viewBox="0 0 100 100" style="width:27vh"><path d="M24 24H8q0 28 22 30M76 24h16q0 28-22 30" fill="none" stroke="#e0a21b" stroke-width="8" stroke-linecap="round"/><path d="M22 12h56q2 48-28 52-30-4-28-52z" fill="#ffd23f"/><path d="M32 20q0 26 10 33" fill="none" stroke="#fff3b8" stroke-width="6" stroke-linecap="round"/><path d="M44 62h12v14H44z" fill="#e0a21b"/><rect x="28" y="75" width="44" height="13" rx="5" fill="#b87a12"/></svg>';
+const bananas='<svg viewBox="0 0 100 100"><g stroke="#b9780f" stroke-width="2.5" stroke-linejoin="round"><path fill="#f3b61f" d="M45 17C24 26 12 48 17 74q3 6 8 3C27 55 37 38 54 28z"/><path fill="#ffd23f" d="M46 16C36 34 34 62 46 87q6 4 9-2C49 64 51 42 59 26z"/><path fill="#ffe06b" d="M50 16C60 28 70 50 68 78q3 6 8 2C86 56 78 32 60 18z"/></g><path fill="#7a5218" d="M43 6h14l3 15q-9 6-18 0z"/></svg>';
+const rope=()=>{
+ let leaves='';
+ for(let i=0;i<11;i++){const y=78-0+i*50,s=i%2?1:-1;leaves+=`<path d="M24 ${y}q${s*4}-15 ${s*21}-13q-3 15 ${-s*21} 13" fill="${i%2?'#6fb544':'#5a9d39'}"/>`}
+ return `<svg viewBox="0 0 48 670" preserveAspectRatio="none"><path d="M24 0V670" stroke="#3b7a2c" stroke-width="13"/><path d="M21 0V670" stroke="#5a9d39" stroke-width="6"/>${leaves}</svg>`;
+};
 const vines=players.map(p=>{
  const v=document.createElement('div');
  v.className='vine';
- v.style.setProperty('--c',p.color.c);v.style.setProperty('--ink',p.color.ink);
- v.innerHTML='<div class="goal">🍌</div><div class="monkey">'+monkey(p.color.c,p.color.d)+'</div><div class="plate">'+p.color.name+'<b></b></div>';
+ v.style.setProperty('--c',p.color.c);v.style.setProperty('--d',p.color.d);v.style.setProperty('--ink',p.color.ink);
+ v.innerHTML='<div class="rope">'+rope()+'</div><div class="goal">'+bananas+'</div><div class="climb"><div class="body">'+monkey(p.color.c,p.color.d)+'</div><div class="say"></div><div class="gain"></div></div><div class="ring"></div><div class="plate">'+p.color.name+'<b></b></div>';
  $('board').append(v);
- return v;
+ const q=c=>v.querySelector(c);
+ return {v,climb:q('.climb'),body:q('.body'),say:q('.say'),gain:q('.gain'),goal:q('.goal'),count:q('b'),up:0,state:''};
 });
+const set=(node,text)=>{if(node.textContent!==text)node.textContent=text};
+// One small pull per point.
+function climb(x,from,to){
+ const steps=Math.max(1,to-from),frames=[];
+ for(let i=0;i<=steps;i++){
+  frames.push({transform:`translateY(${-5*(from+i)}vh) rotate(0deg)`,easing:'cubic-bezier(.3,0,.3,1)'});
+  if(i<steps)frames.push({transform:`translateY(${-5*(from+i+.55)}vh) rotate(${i%2?-7:7}deg)`,easing:'ease-out'});
+ }
+ move(x.climb,frames,steps*380,{delay:650,fill:'backwards'});
+}
 function board(){
- const best=Math.max(...players.map(p=>p.score));
+ const best=Math.max(...players.map(p=>p.score)),playing=phase!=='lobby';
+ const mover=phase==='ready'?actor:['ask','guess','said'].includes(phase)?asker:null;
  players.forEach((p,i)=>{
-  const v=vines[i];
-  v.hidden=!p.joined&&phase!=='lobby';
-  v.style.display=v.hidden?'none':'';
-  v.classList.toggle('off',!p.joined||p.passed&&phase!=='lobby'&&phase!=='win');
-  v.classList.toggle('turn',p===(phase==='ready'?actor:['ask','guess','said'].includes(phase)?asker:null));
-  v.classList.toggle('winner',phase==='win'&&p.joined&&p.score===best);
-  v.style.setProperty('--up',Math.min(1,p.score/GOAL));
-  v.querySelector('b').textContent=p.joined?(phase==='lobby'?'Klar!':p.score):online.has(p.n)?'Med?':'–';
-  v.querySelector('.gain')?.remove();
-  if(phase==='reveal'&&p.gain){
-   const g=document.createElement('div');g.className='gain';g.textContent='+'+p.gain;v.querySelector('.monkey').append(g);
+  const x=vines[i],{v}=x,here=online.has(p.n);
+  v.style.display=playing&&!p.joined?'none':'';
+  v.classList.toggle('none',!p.joined&&!here);
+  v.classList.toggle('off',!p.joined||p.passed&&playing&&phase!=='win');
+  v.classList.toggle('away',p.joined&&!here);
+  set(x.count,p.joined?(playing?String(p.score):'Klar!'):here?'Med?':'–');
+  set(x.say,phase==='guess'?'!':phase==='ready'?'…':'?');
+  if(p===mover&&!v.classList.contains('turn')){
+   move(x.body,[{transform:'none'},{transform:'rotate(-9deg)'},{transform:'rotate(7deg)'},{transform:'none'}],520);
+   move(x.say,[{transform:'scale(.2)',opacity:0},{transform:'scale(1.12)',opacity:1,offset:.7},{transform:'none',opacity:1}],260);
+  }
+  v.classList.toggle('turn',p===mover);
+  const state=p.joined?'in':here?'here':'';
+  if(state!==x.state){
+   if(state==='in'||state==='here'&&!x.state)move(x.body,[{transform:'translateY(-26vh) rotate(16deg)'},{transform:'translateY(2vh) rotate(-8deg)',offset:.6},{transform:'none'}],560);
+   x.state=state;
+  }
+  const up=Math.min(GOAL,p.score);
+  if(up!==x.up){
+   v.style.setProperty('--up',up);
+   if(up>x.up)climb(x,x.up,up);
+   x.up=up;
+  }
+  if(phase==='reveal'&&p.gain&&x.paid!==ticket){
+   x.paid=ticket;x.gain.textContent='+'+p.gain;
+   move(x.gain,[{transform:'translateY(3vh) scale(.6)',opacity:0},{transform:'none',opacity:1,offset:.2},{transform:'none',opacity:1,offset:.75},{transform:'translateY(-3vh)',opacity:0}],1900,{delay:650});
+  }
+  if(phase==='win'&&p.joined&&p.score===best&&x.won!==ticket){
+   x.won=ticket;
+   move(x.body,[{transform:'none'},{transform:'rotate(-10deg)'},{transform:'rotate(10deg) translateY(-1vh)'},{transform:'none'}],620,{iterations:5,easing:'ease-in-out'});
+   move(x.goal,[{transform:'none'},{transform:'scale(1.25) rotate(10deg)'},{transform:'none'}],620,{iterations:3,easing:'ease-in-out'});
   }
  });
 }
@@ -207,54 +259,92 @@ function buttons(list){
  $('buttons').firstChild?.focus();
 }
 const link=['Tilslut telefon',()=>{location.href='/connect'}];
+// The card lies face down until the answer is shown. The animal is not on the page before that.
+const card=$('card'),back=card.querySelector('.back'),front=card.querySelector('.front');
+let shownCard='';
+function face(key,color,mark,picture){
+ if(key===shownCard)return;
+ const first=!shownCard,deal=!picture&&!first;
+ shownCard=key;
+ const lay=()=>{
+  if(key!==shownCard)return;
+  card.classList.add('still');card.classList.remove('up');
+  back.style.setProperty('--c',color);back.innerHTML=cardBack(mark);front.replaceChildren();
+  card.offsetWidth;card.classList.remove('still');
+  if(!first)move($('table'),[{transform:'translateY(-70vh) rotate(-14deg)'},{transform:'none'}],420,{easing:'cubic-bezier(.2,1.1,.4,1)'});
+ };
+ if(picture){
+  if(typeof picture==='string'){const img=new Image();img.alt='';img.src=picture;front.replaceChildren(img);(img.decode?.()||Promise.resolve()).catch(()=>{}).then(()=>{if(key===shownCard)card.classList.add('up')})}
+  else{front.innerHTML=picture.svg;requestAnimationFrame(()=>{if(key===shownCard)card.classList.add('up')})}
+  return;
+ }
+ const out=deal&&move($('table'),[{transform:'none'},{transform:'translate(-60vw,6vh) rotate(-18deg)'}],240,{easing:'ease-in',fill:'forwards'});
+ if(out)out.onfinish=()=>{out.cancel();lay()};else lay();
+}
+let stamped=-1,logged=0;
+function marks(){
+ const show=phase==='said',stamp=$('stamp');
+ if(show&&stamped!==ticket){
+  stamped=ticket;
+  stamp.innerHTML=stampOf(said==='Ja');
+  stamp.style.opacity=1;
+  move(stamp,[{transform:'scale(1.9) rotate(16deg)',opacity:0},{transform:'scale(.92) rotate(-7deg)',opacity:1,offset:.65},{transform:'none',opacity:1}],300);
+ }else if(!show)stamp.style.opacity=0;
+ const list=answers.slice(-12);
+ if(logged!==answers.length){
+  $('log').innerHTML=list.map(yes=>`<i class="${yes?'yes':''}"><svg viewBox="0 0 24 24">${yes?check:cross}</svg></i>`).join('');
+  if(answers.length>logged)move($('log').lastChild,[{transform:'scale(0)'},{transform:'scale(1.25)',offset:.7},{transform:'none'}],280,{delay:200,fill:'backwards'});
+  logged=answers.length;
+ }
+}
 function stage(){
- const show=$('show'),who=actor?.color;
- const acting=['ready','ask','guess','said'].includes(phase),lead=phase==='ready'?who:asker?.color;
- show.className=phase==='reveal'?'reveal':acting?'who':'';
- show.style.setProperty('--who',acting?lead.c:'');
- show.classList.toggle('word',phase==='said');
- let title,text,art,list=[];
+ const who=actor?.color,acting=['ready','ask','guess','said'].includes(phase),lead=phase==='ready'?who:asker?.color;
+ let title,text,list=[];
  if(!ready){
-  title='Hent den nye app først';text='Gå til forsiden, åbn tandhjulet, og vælg Opdater. Vælg så Installér.';art='📺';
+  title='Hent den nye app først';text='Gå til forsiden, åbn tandhjulet, og vælg Opdater. Vælg så Installér.';
+  face('lobby','#17806a',false);
  }else if(phase==='lobby'){
   const n=joined().length;
-  art='🐾';
   title=n<2?'Find jeres telefoner':'Er alle klar?';
   text=online.size<2?'I skal være mindst to. Hver spiller scanner sin egen kode.':n<2?'Tryk "Jeg er med!" på telefonerne.':'Tryk Start her eller på en telefon.';
   // Pages opened before this game existed only know the arrows.
   if([...online].some(i=>!players[i-1].joined))text='Tryk "Jeg er med!" på telefonen. Ser du pile? Genindlæs siden.';
   if(n>=2)list.push(['Start',start]);
   if(online.size<4)list.push(link);
- }else if(phase==='ready'){
-  art=monkey(who.c,who.d);title=who.name+' tænker på et dyr';text='Hvad mon det er?';list=[['Spring over',turn]];
+  face('lobby','#17806a',false);
  }else if(acting){
   const name=lead.name,count=asked===1?'1 spørgsmål':asked+' spørgsmål';
   list=[['Vis svaret',()=>finish(null)]];
-  if(phase==='ask'){art='?';title=name+' stiller et spørgsmål';text=asked?who.name+' svarer ja eller nej. '+count+' indtil nu.':who.name+' svarer ja eller nej.'}
-  else if(phase==='guess'){art='!';title=name+' gætter!';text='Sig det højt. Er det rigtigt, '+who.name.toLowerCase()+'?'}
-  else{art=said;title=said+'!';text=count}
+  if(phase==='ready'){title=name+' tænker på et dyr';text='Hvad mon det er?';list=[['Spring over',turn]]}
+  else if(phase==='ask'){title=name+' stiller et spørgsmål';text=who.name+' svarer ja eller nej.'}
+  else if(phase==='guess'){title=name+' gætter!';text='Sig det højt. Er det rigtigt, '+who.name.toLowerCase()+'?'}
+  else{title=said+'!';text=count}
+  face('round'+round,who.c,true);
+  if(phase==='guess'&&teased!==ticket+name){
+   teased=ticket+name;
+   move($('table'),[{transform:'none'},{transform:'rotate(-4deg)'},{transform:'rotate(4deg)'},{transform:'rotate(-2deg)'},{transform:'none'}],480);
+  }
  }else if(phase==='reveal'){
-  art=picture(animal[0]);title='Det var '+animal[1]+'!';
+  title='Det var '+animal[1]+'!';
   text=solver?solver.color.name+' gættede det efter '+(asked===1?'1 spørgsmål':asked+' spørgsmål')+'.':'Ingen gættede det denne gang.';
+  face('answer'+round,who.c,true,picture(animal[0]));
  }else{
   const best=Math.max(...joined().map(p=>p.score)),top=joined().filter(p=>p.score===best);
-  art='🏆';title=top.map(p=>p.color.name).join(' og ')+' vandt!';text='Bananen er hjemme.';list=[['Spil igen',start]];
+  title=top.map(p=>p.color.name).join(' og ')+' vandt!';text='Bananerne er hjemme.';list=[['Spil igen',start]];
+  face('win',top[0].color.c,false,{svg:cup});
  }
- $('title').textContent=title;$('text').textContent=text;
- if(show.dataset.art!==art){
-  show.dataset.art=art;
-  if(art.startsWith('<svg'))show.innerHTML=art;
-  else if(art.startsWith('data:')){const img=new Image();img.src=art;show.replaceChildren(img)}
-  else show.textContent=art;
- }
+ set($('title'),title);set($('text'),text);
+ marks();
  buttons(list);
  const flakes=$('party');
- if(phase==='win'&&!flakes.firstChild)for(let i=0;i<46;i++){
+ if(phase==='win'&&!flakes.firstChild&&!calm)for(let i=0;i<28;i++){
   const f=document.createElement('i');
-  f.style.cssText=`left:${Math.random()*100}%;background:${colors[i%4].c};animation-delay:${-Math.random()*3.4}s`;
+  f.style.cssText=`left:${2+i*3.5}%;background:${colors[i%4].c}`;
   flakes.append(f);
+  f.animate([{transform:'none'},{transform:`translate(${(i%5-2)*3}vw,112vh) rotate(${i%2?620:-540}deg)`}],{duration:2300+i%7*260,delay:i*37%900,easing:'cubic-bezier(.3,.1,.7,.9)',fill:'forwards'});
  }else if(phase!=='win')flakes.replaceChildren();
 }
+let round=0,teased='';
 function update(){board();stage();phones()}
 
 window.KuttiController={press(key,n){
