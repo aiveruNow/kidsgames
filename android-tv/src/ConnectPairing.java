@@ -25,7 +25,12 @@ final class ConnectPairing implements ConnectServer.Listener {
         public String read(int i){return prefs.getString("pad"+i,null);}
         public void save(int i,String key){prefs.edit().putString("pad"+i,key).apply();}
     };
-    private String latestQuiz="null";
+    private String latestQuiz="null",latestLayout="null";
+    void layout(String data){
+        latestLayout=data;
+        ConnectServer active=server;
+        if(active!=null)worker.execute(()->active.layout(data));
+    }
     private boolean opening;
     private Dialog dialog;
     private String mode="menu";
@@ -37,6 +42,7 @@ final class ConnectPairing implements ConnectServer.Listener {
     }
     void mode(String id){
         latestQuiz="null";
+        if(id==null||!id.split(":")[0].equals(mode.split(":")[0]))layout("null");
         mode=id==null?"menu":id;
         ConnectServer active=server;
         String next=mode;
@@ -91,8 +97,8 @@ final class ConnectPairing implements ConnectServer.Listener {
                     if(ticket!=generation||owner.isDestroyed())return;
                     if(server!=active){
                         server=active;
-                        String nowMode=mode,nowQuiz=latestQuiz;
-                        worker.execute(()->{active.changeMode(nowMode);active.publish(nowQuiz);});
+                        String nowMode=mode,nowQuiz=latestQuiz,nowLayout=latestLayout;
+                        worker.execute(()->{active.changeMode(nowMode);active.layout(nowLayout);active.publish(nowQuiz);});
                     }
                     if(displayCode){opening=false;display(code);}
                 });

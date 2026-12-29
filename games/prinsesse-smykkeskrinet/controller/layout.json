@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "title": "Smykkeskrinet",
+  "layout": "gems",
+  "theme": "gems",
+  "background": "#77254d",
+  "accent": "#ffaaCD",
+  "base": "#401333",
+  "sound": "glass",
+  "sensors": []
+}

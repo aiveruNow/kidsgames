@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "title": "Lær tallene",
+  "layout": "numbers",
+  "theme": "numbers",
+  "background": "#69306d",
+  "accent": "#ffcd63",
+  "base": "#301843",
+  "sound": "tap",
+  "sensors": []
+}

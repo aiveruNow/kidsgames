@@ -1,4 +1,4 @@
-# KuttiPlay TV 0.15
+# KuttiPlay TV 0.16
 
 Android TV 8+ with System WebView. The APK includes an offline snapshot. Install over a build signed with the same private key to retain progress. Keep that key outside the repository. This preview package is for testing.
 
@@ -45,3 +45,36 @@ The controller build takes game names from tv/catalog.json and illustrations fro
 Connect 0.14 uses TCP port 41783 on private Wi-Fi/Ethernet while the app is visible. Save the paired page as a Safari bookmark after the first connection. Four slots persist in private Android preferences and browser localStorage. Connect → Administrer enheder revokes a slot. The browser retries the saved address automatically. Use only a trusted LAN as HTTP and WebSocket traffic are unencrypted. After an IP change, cleared browser data or switching browsers, remove the old slot and pair again. Reserve the TV address on your router for stability.
 
 KuttiPlay Remote 0.15 serves the web manifest and home-screen icons directly from the TV. Tap the logo in Safari for setup. Start the TV app first. The HTTP origin cannot use a service worker for an offline launch. If standalone storage is separate, scan once from inside Remote and remove the old Safari slot if unused.
+
+## Controller SDK v1
+
+Version 0.16 includes the phone renderer and a WebView bridge. Each game loads
+`../../shared/controller.js` after the game script and supplies a
+`controller/layout.json` in its own directory. The regular content updater
+transfers these files. Reopen the game after installing content. New native
+capabilities or new phone renderer types require a TV application release.
+
+| Field | Values |
+| --- | --- |
+| version | 1 |
+| title | Short display title |
+| layout | pad, jump, numbers, balloons, stars, gems |
+| theme | home, jungle, numbers, balloons, stars, gems |
+| background, accent, base | Six-digit hex colours with # |
+| sound | tap, pop, swoosh, spark, glass or none |
+| sensors | Empty by default. Optional tilt and loud |
+
+The TV maps visible answer buttons to an ordered array of labels. Mobile taps
+carry an index and round ID, checked against the live buttons before clicking.
+The game retains scoring and progression. See shared/controller.js for the
+selectors. If these do not match or no profile is available, controls stay in
+D-pad mode. Only Hej Banan activates jump while its native jumping flag is on.
+Use Pile to switch back to the D-pad. Sounds are local synthesized effects,
+muted with Lyd til. Profiles contain no executable code.
+
+Sensor controls are experiments for a future secure deployment. In a supported
+secure context the user must opt in per session. Tilt uses device orientation
+for left/right. Loud converts an amplitude threshold to OK on the phone.
+No raw samples leave the device. Changing game, losing the connection or
+hiding the page stops input. The current LAN HTTP server cannot offer these
+permissions on iOS. All shipped profiles use touch only.

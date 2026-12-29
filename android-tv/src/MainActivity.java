@@ -29,6 +29,10 @@ public final class MainActivity extends Activity {
         if(game==null)return;
         if(action.equals("release")){if(holding==player)releaseOK();return;}
         if(!hasWindowFocus()||busy||isFinishing())return;
+        if(action.startsWith("p")){
+            game.evaluateJavascript("window.KuttiController && window.KuttiController.press("+org.json.JSONObject.quote(action)+")",null);
+            return;
+        }
         if(action.startsWith("q")){
             game.evaluateJavascript("window.kuttiAnswer && window.kuttiAnswer("+org.json.JSONObject.quote(action)+")",null);
             return;
@@ -64,7 +68,7 @@ public final class MainActivity extends Activity {
         connect=new ConnectPairing(this);
         firstLaunch=state==null;
         try {
-            store=new ContentStore(new File(getFilesDir(),"content-12"),getAssets().open("bundled.json"),
+            store=new ContentStore(new File(getFilesDir(),"content-16"),getAssets().open("bundled.json"),
                 ContentStore.read(getAssets().open(Catalog.FILE),Catalog.MAX_BYTES));
         } catch(Exception e) { android.util.Log.w("KuttiPlay","Using bundled content",e); }
         home();
@@ -200,6 +204,12 @@ public final class MainActivity extends Activity {
         inMenu = menu;
         connect.mode(id);
         WebView w = new WebView(this); game=w;
+        if(!menu)w.addJavascriptInterface(new Object(){
+            @JavascriptInterface public void layout(String data){
+                if(data==null||data.length()>16384)return;
+                runOnUiThread(()->{if(game==w)connect.layout(data);});
+            }
+        },"KuttiRemote");
         if("hej-banan".equals(id))w.addJavascriptInterface(new Object(){
             @JavascriptInterface public void jumping(boolean enabled){
                 runOnUiThread(()->{if(game==w)connect.mode(enabled?"hej-banan:hop":"hej-banan");});

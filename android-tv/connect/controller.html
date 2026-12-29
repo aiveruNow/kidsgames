@@ -137,6 +137,7 @@ footer button{padding:7px 18px}
 #instructions button{width:100%;height:48px;color:#0c2432;background:#61eed2;border-radius:16px}
 @media(orientation:landscape) and (max-width:740px){#install b{display:none}}
 @media(display-mode:standalone){#install svg{display:none}}
+/* REMOTE_CSS */
 </style>
 <div id="splash" aria-hidden="true"><img src="/remote-192.png" alt=""><strong>Kutti<span>Play</span> Remote</strong></div>
 <dialog id="instructions">
@@ -163,7 +164,7 @@ footer button{padding:7px 18px}
 <div id="result" role="status" hidden></div>
 <button id="restart" hidden>↻ Start forfra i junglen</button>
 </section>
-<div class="controls">
+<section id="tiles" aria-label="Spilknapper" hidden></section><div class="controls">
 <div class="pad">
 <button data-key="up" aria-label="Op"><svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="pointer-events:none;vertical-align:middle"><path transform="rotate(0 12 12)" d="m5 15 7-7 7 7"/></svg></button>
 <button data-key="left" aria-label="Venstre"><svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="pointer-events:none;vertical-align:middle"><path transform="rotate(270 12 12)" d="m5 15 7-7 7 7"/></svg></button>
@@ -172,7 +173,7 @@ footer button{padding:7px 18px}
 </div>
 <button id="action" data-key="ok">OK</button>
 </div>
-<footer><button data-key="back">← Tilbage</button><small id="hint">KuttiPlay Connect</small></footer>
+<footer><button data-key="back">← Tilbage</button><div id="tools" hidden><button id="toggle">Pile</button><button id="sound" aria-pressed="true">Lyd til</button></div><small id="hint">KuttiPlay Connect</small></footer>
 </main>
 <section id="lost" hidden role="dialog" aria-modal="true" aria-labelledby="lostTitle">
 <article>
@@ -237,40 +238,8 @@ function showQuiz(q){
 }
 /* TV_ART */
 const titles=/* TITLES */{};
-const themes={
- menu:['home','#154261','#61eed2','#102535'],
- 'hej-banan':['jungle','#07544b','#ffcf4f','#0a332b'],
- 'prinsesse-laer-tallene':['numbers','#69306d','#ffcd63','#301843',0],
- 'prinsesse-find-tallet':['balloons','#105880','#6bf2ed','#102d54',1],
- 'prinsesse-hvor-mange':['stars','#39357c','#ffe16f','#201d53',2],
- 'prinsesse-smykkeskrinet':['gems','#77254d','#ffaaCD','#401333',3]
-};
-let activeGame='';
-function mode(value){
- const name=value.split(':')[0];
- const jump=value==='hej-banan:hop';
- if(activeGame!==name){
-  activeGame=name;
-  const [theme,glow,accent,base,art]=themes[name]||themes.menu;
-  const root=document.body;
-  root.dataset.theme=theme;
-  root.style.setProperty('--glow',glow);
-  root.style.setProperty('--accent',accent);
-  root.style.setProperty('--base',base);
-  el('gameTitle').textContent=titles[name]||'Forside';
-  el('scene').replaceChildren();
-  if(art!==undefined){
-   const svg=royalCover(art).firstElementChild;
-   svg.setAttribute('viewBox','40 0 380 200');
-   el('scene').append(svg);
-  }
-  if(name!=='hej-banan'&&!el('quiz').hidden)showQuiz(null);
- }
- const label=jump?'HOP':'OK';
- if(el('action').textContent!==label)el('action').textContent=label;
- el('action').classList.toggle('jump',jump);
- el('hint').textContent=!el('quiz').hidden?'Tryk på ordet for lyd på TV':jump?'Hop og sving':name==='menu'?'Vælg med pilene':'Vælg med OK';
-}
+/* REMOTE_SDK */
+const mode=remote.mode;
 mode('menu');
 function connect(){
  clearTimeout(timer);
@@ -295,7 +264,12 @@ function connect(){
  ws.onmessage=e=>{
   if(socket!==ws)return;
   lastSeen=Date.now();
+  if(e.data.startsWith('layout ')){
+   try{remote.layout(JSON.parse(e.data.slice(7)))}catch{remote.layout(null)}
+   return;
+  }
   if(e.data.startsWith('quiz ')){
+   remote.stop();
    showQuiz(JSON.parse(e.data.slice(5)));
    mode('hej-banan');
    return;
@@ -336,6 +310,7 @@ function connect(){
  };
  ws.onclose=()=>{
   if(socket!==ws)return;
+  remote.stop();
   clearInterval(pulse);
   document.body.classList.remove('online');
   el('status').textContent='Forbinder igen …';
@@ -407,6 +382,7 @@ for(const button of document.querySelectorAll('[data-key]')){
   held=e.pointerId;
   button.setPointerCapture(held);
   button.classList.add('hit');
+  if(button.dataset.key==='ok')remote.sound();
   send(button.dataset.key);
  };
  button.onpointerup=button.onpointercancel=button.onlostpointercapture=e=>{
@@ -419,6 +395,7 @@ for(const button of document.querySelectorAll('[data-key]')){
 }
 document.oncontextmenu=e=>e.preventDefault();
 function suspend(){
+ remote.stop();
  clearInterval(pulse);clearTimeout(timer);
  send('release');
  const old=socket;socket=null;old?.close();

@@ -29,7 +29,13 @@ final class ConnectServer extends NanoWSD {
     private String invite;
     private long expiry;
     volatile String mode="menu";
-    private volatile String quiz="null";
+    private volatile String quiz="null",layout="null";
+    void layout(String value){
+        layout=value;
+        Pad[] snapshot;
+        synchronized(this){snapshot=pads.clone();}
+        for(Pad pad:snapshot)if(pad!=null)pad.syncLayout();
+    }
     // Called on the pairing worker, never block the TV's render thread on sockets.
     void changeMode(String next){
         mode=next;
@@ -141,6 +147,10 @@ final class ConnectServer extends NanoWSD {
         private int index=-1;
         private boolean ready;
         private String sent="null";
+        synchronized void syncLayout(){
+            if(!ready)return;
+            try{send("layout "+layout);}catch(IOException e){release();}
+        }
         synchronized void syncMode(){
             if(!ready)return;
             try{send("mode "+mode);}catch(IOException e){release();}
@@ -180,7 +190,7 @@ final class ConnectServer extends NanoWSD {
                 }
                 if(index<0){close(CloseCode.NormalClosure,"Expired",false);return;}
                 send("ready "+(index+1)+" "+key+" "+mode);
-                synchronized(this){ready=true;syncQuiz();}
+                synchronized(this){ready=true;syncLayout();syncQuiz();}
                 if(pairing)listener.joined(ConnectServer.this,index+1);
             }catch(IOException e){release();}
         }
@@ -199,6 +209,10 @@ final class ConnectServer extends NanoWSD {
             if(++events>40)return;
             String action=frame.getTextPayload();
             if(action==null||action.length()>24)return;
+            if(!"menu".equals(mode) && action.matches("p[0-9]{1,14}:[0-9]{1,2}")){
+                listener.input(ConnectServer.this,index+1,action);
+                return;
+            }
             if("hej-banan".equals(mode) && action.matches("q[0-9]{1,14}:[0-3rs]")){
                 listener.input(ConnectServer.this,index+1,action);
                 return;

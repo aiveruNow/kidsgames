@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "title": "Hej Banan",
+  "layout": "jump",
+  "theme": "jungle",
+  "background": "#07544b",
+  "accent": "#ffcf4f",
+  "base": "#0a332b",
+  "sound": "swoosh",
+  "sensors": []
+}

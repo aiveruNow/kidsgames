@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "title": "Find tallet",
+  "layout": "balloons",
+  "theme": "balloons",
+  "background": "#105880",
+  "accent": "#6bf2ed",
+  "base": "#102d54",
+  "sound": "pop",
+  "sensors": []
+}

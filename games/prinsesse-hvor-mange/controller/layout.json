@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "title": "Hvor mange?",
+  "layout": "stars",
+  "theme": "stars",
+  "background": "#39357c",
+  "accent": "#ffe16f",
+  "base": "#201d53",
+  "sound": "spark",
+  "sensors": []
+}
