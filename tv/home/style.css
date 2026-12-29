@@ -28,8 +28,8 @@ p{font-size:1.72vw;line-height:1.36;margin:0 0 1.8vw;color:#f5f7fb;max-width:34v
 #play:active{background:#66efd2}
 section{position:relative;margin:0 5.6vw 2.15vw}
 h2{font-size:2.04vw;line-height:2.5vw;letter-spacing:-.045vw;margin:0 0 1.12vw}
-#rows section{--gap:1.7vw;margin-bottom:3vw}
-#rows nav{display:block;overflow:hidden;padding:1.26vw;margin:-1.26vw}
+#rows section,.game-shelf section{--gap:1.7vw;margin-bottom:3vw}
+#rows nav,.game-shelf nav{display:block;overflow:hidden;padding:1.26vw;margin:-1.26vw}
 .track{display:flex;gap:var(--gap);transition:transform .25s cubic-bezier(.2,.8,.25,1)}
 .track .tile{flex:0 0 calc((100% - 3 * var(--gap)) / 4)}
 .track .cover{height:auto;aspect-ratio:16/9}
@@ -78,3 +78,5 @@ aside{background:#13202f;width:37vw;text-align:center;border-radius:1.25vw;overf
 .video-entries[aria-busy]::after{content:"";width:3vw;height:3vw;border-radius:50%;border:.35vw solid #233b49;border-top-color:#61eed2;animation:videoLoading .8s linear infinite}
 @keyframes videoLoading{to{transform:rotate(360deg)}}
 .video-error button{margin:auto;padding:1vh 2vw;border-radius:.8vw;background:#61eed2;color:#080e17}
+.game-shelf{padding:16vw 0 0;background:radial-gradient(ellipse at 70% 0%,#153d51,transparent 58%),#080e17}
+.game-shelf section::before,.game-shelf section::after{top:10.4vw}

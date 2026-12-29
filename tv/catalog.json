@@ -5,10 +5,10 @@
   "featured": "hej-banan",
   "games": [
     {"id":"hej-banan", "title":"Hej Banan", "query":"barn=ari", "adapter":"banan"},
-    {"id":"prinsesse-laer-tallene", "title":"Lær tallene", "section":"Prinsesse Riyana", "query":"barn=riyana&start=1", "adapter":"riyana", "art":"numbers"},
-    {"id":"prinsesse-find-tallet", "title":"Find tallet", "section":"Prinsesse Riyana", "query":"barn=riyana&start=1", "adapter":"riyana", "art":"balloons"},
-    {"id":"prinsesse-hvor-mange", "title":"Hvor mange?", "section":"Prinsesse Riyana", "query":"barn=riyana&start=1", "adapter":"riyana", "art":"stars"},
-    {"id":"prinsesse-smykkeskrinet", "title":"Smykkeskrinet", "section":"Prinsesse Riyana", "query":"barn=riyana&start=1", "adapter":"riyana", "art":"chest"}
+    {"id":"prinsesse-laer-tallene", "title":"Lær tallene", "section":"Matematik", "query":"barn=riyana&start=1", "adapter":"riyana", "art":"numbers"},
+    {"id":"prinsesse-find-tallet", "title":"Find tallet", "section":"Matematik", "query":"barn=riyana&start=1", "adapter":"riyana", "art":"balloons"},
+    {"id":"prinsesse-hvor-mange", "title":"Hvor mange?", "section":"Matematik", "query":"barn=riyana&start=1", "adapter":"riyana", "art":"stars"},
+    {"id":"prinsesse-smykkeskrinet", "title":"Smykkeskrinet", "section":"Matematik", "query":"barn=riyana&start=1", "adapter":"riyana", "art":"chest"}
   ],
   "previews": [
     {"section":"Gå på opdagelse", "titles":["Dyr og natur","Eventyrspil","Verden rundt","Kreativitet","Godnathistorier"]},
