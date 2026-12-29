@@ -19,27 +19,62 @@ window.kuttiSpeech=(()=>{
  document.querySelector('.controls').before(box);
  const button=box.querySelector('button'),label=button.querySelector('span'),lang=box.querySelector('select'),out=box.querySelector('output');
  const API=window.SpeechRecognition||window.webkitSpeechRecognition;
- let active,round,timer;
+ let active,round,timer,checking,granted=false;
+ function idle(){
+  label.textContent=granted?'Sig Vanakkam':'Aktivér mikrofon';
+  button.setAttribute('aria-pressed','false');
+  lang.disabled=false;
+ }
  function stop(){
   const old=active;active=null;
   clearTimeout(timer);
   try{old?.abort()}catch{}
-  label.textContent='Sig Vanakkam';
-  button.setAttribute('aria-pressed','false');
-  lang.disabled=false;
+  if(checking||old)out.textContent='Stoppet. Tryk igen.';
+  checking=null;
+  idle();
  }
  function render(data){
   const next=data?.game==='vanakkam'&&data.profile.layout==='speech'?data.round:null;
   if(next!==round){
    stop();round=next;box.hidden=!next;
-   button.disabled=!API;
-   out.textContent=API?'Tryk og sig வணக்கம்':'Talegenkendelse mangler. Prøv i Safari på iPhone.';
+   button.disabled=false;
+   out.textContent=granted?'Mikrofon klar. Tryk og sig வணக்கம்':'Tryk for at give adgang til mikrofonen.';
   }
   return !!next;
  }
+ async function checkMic(emit){
+  const request=checking={};
+  label.textContent='Annuller';lang.disabled=true;
+  out.textContent='Venter på mikrofonadgang …';
+  timer=setTimeout(()=>{
+   if(checking!==request)return;
+   stop();out.textContent='Intet svar. Tjek mikrofon under Safaris webstedsindstillinger.';emit(4);
+  },20000);
+  try{
+   if(!navigator.mediaDevices?.getUserMedia)throw Error();
+   const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+   const live=stream.getAudioTracks().some(track=>track.readyState==='live');
+   stream.getTracks().forEach(track=>track.stop());
+   if(checking!==request)return;
+   if(!live)throw Error();
+   granted=true;stop();
+   if(!API){
+    out.textContent='Mikrofon OK. Talegenkendelse mangler. Åbn linket i Safari.';
+    button.disabled=true;emit(4);return;
+   }
+   out.textContent='Mikrofon OK. Tryk på Sig Vanakkam.';
+  }catch(error){
+   if(checking!==request)return;
+   stop();emit(4);
+   out.textContent=error.name==='NotAllowedError'?'Mikrofon afvist. Vælg Spørg i Safaris webstedsindstillinger.':'Kan ikke åbne mikrofonen. Luk andre lydapps og prøv i Safari.';
+  }
+ }
  button.onclick=()=>{
-  if(!round||!API||!document.body.classList.contains('online'))return;
+  if(!round||!document.body.classList.contains('online')){out.textContent='Forbind til TV’et igen.';return}
   const emit=n=>send('p'+round+':'+n);
+  if(checking){stop();return}
+  if(!granted){checkMic(emit);return}
+  if(!API){out.textContent='Talegenkendelse mangler. Åbn linket i Safari.';return}
   if(active){stop();emit(3);out.textContent='Stoppet. Prøv igen.';return}
   let rec;
   const finish=(n,text)=>{
@@ -51,7 +86,7 @@ window.kuttiSpeech=(()=>{
    rec.lang=lang.value;rec.continuous=false;rec.interimResults=false;rec.maxAlternatives=1;
    rec.onstart=()=>{
     if(active!==rec)return;
-    out.textContent='Jeg lytter …';emit(0);
+    clearTimeout(timer);out.textContent='Jeg lytter …';emit(0);
     timer=setTimeout(()=>finish(3,'Jeg hørte ikke noget. Prøv igen.'),10000);
    };
    rec.onresult=e=>{
@@ -65,12 +100,21 @@ window.kuttiSpeech=(()=>{
    };
    rec.onerror=e=>{
     if(e.error==='no-speech')return finish(3,'Jeg hørte ikke noget. Prøv igen.');
-    const denied=['not-allowed','service-not-allowed','audio-capture'].includes(e.error);
-    finish(4,denied?'Tillad mikrofon og talegenkendelse i Safari.':'Kunne ikke genkende tale. Prøv den anden variant i Safari.');
+    const errors={
+     'not-allowed':'Talegenkendelse afvist. Tjek tilladelserne i Safari.',
+     'service-not-allowed':'Taletjenesten er blokeret. Prøv direkte i Safari.',
+     'language-not-supported':'Denne variant understøttes ikke. Prøv den anden.',
+     'audio-capture':'Mikrofonen kunne ikke startes igen. Tryk for at teste.',
+     network:'Taletjenesten svarer ikke. Tjek internetforbindelsen.',
+     aborted:'Talegenkendelsen blev afbrudt. Tryk igen.'
+    };
+    if(e.error==='audio-capture'||e.error==='not-allowed')granted=false;
+    finish(4,errors[e.error]||'Talegenkendelse fejlede ('+e.error+').');
    };
    rec.onend=()=>finish(3,'Jeg hørte ikke noget. Prøv igen.');
    label.textContent='Stop';lang.disabled=true;button.setAttribute('aria-pressed','true');
-   out.textContent='Starter mikrofon …';
+   out.textContent='Starter talegenkendelse …';
+   timer=setTimeout(()=>finish(4,'Mikrofon OK, men talegenkendelse startede ikke. Prøv i Safari.'),12000);
    rec.start();
   }catch{stop();emit(4);out.textContent='Kan ikke starte talegenkendelse. Prøv i Safari.'}
  };
