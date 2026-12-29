@@ -1,0 +1,40 @@
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;color:#fffdf0;background:#0b3b3a;font:700 3.6vh ui-rounded,"Trebuchet MS",system-ui,sans-serif}
+body::before{content:"";position:fixed;inset:0;background:radial-gradient(ellipse 60% 70% at 26% 40%,#2c9c86,transparent),linear-gradient(#0c4a4c 40%,#082b31)}
+body::after{content:"";position:fixed;inset:auto 0 0;height:13vh;background:radial-gradient(ellipse 30% 100% at 12% 100%,#0a4a35 98%,transparent),radial-gradient(ellipse 34% 80% at 48% 100%,#0d5a3f 98%,transparent),radial-gradient(ellipse 36% 110% at 88% 100%,#0a4a35 98%,transparent)}
+main{position:fixed;inset:5vh 5vw;display:grid;grid-template-columns:1fr 1fr;gap:4vw;z-index:1}
+h1,h2,p{margin:0}
+#stage{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:2.4vh;min-width:0}
+h1{font-size:5.4vh;letter-spacing:-.03em}h1 span{color:#ffda55}
+#show{width:42vh;height:42vh;border-radius:7vh;display:grid;place-items:center;background:#ffffff1c;box-shadow:0 1.4vh #0003;font-size:22vh;line-height:1;}
+#show.who{background:#fffdf4;box-shadow:0 0 0 1.4vh var(--who),0 2.6vh #0003;color:var(--who);font-weight:900;margin-bottom:1.4vh}
+#show img{width:78%;height:78%;object-fit:contain}
+#show.reveal{background:#fffdf4;animation:pop .5s ease-out}
+#show svg{width:74%;height:74%}
+h2{font-size:5.6vh;line-height:1.12;text-wrap:balance}
+p{font-size:3.5vh;line-height:1.3;color:#d3f6e6;max-width:26em;text-wrap:balance}
+#time{width:42vh;height:2.2vh;border-radius:2vh;background:#0004;overflow:hidden}
+#time i{display:block;height:100%;border-radius:inherit;background:#ffda55;transition:width .25s linear}
+#buttons{display:flex;gap:2vh}
+#buttons:empty{display:none}
+button{font:inherit;color:inherit;border:0;border-radius:9vh;padding:1.7vh 4vh;background:#ffffff26;outline:none}
+button:focus{background:#fffdf4;color:#0b3b3a;transform:scale(1.05)}
+#board{position:relative;display:flex;justify-content:space-evenly}
+.vine{position:relative;width:18vh;transition:opacity .4s}
+.vine.off{opacity:.42}
+.vine::before{content:"";position:absolute;left:50%;top:-6vh;bottom:9vh;width:1.5vh;margin-left:-.75vh;border-radius:1vh;background:repeating-linear-gradient(#5ea03c 0 4vh,#4b8a31 4vh 8vh)}
+.goal{position:absolute;top:-1vh;left:0;right:0;text-align:center;font-size:9vh;line-height:1;z-index:1}
+.monkey{position:absolute;left:0;right:0;bottom:calc(10vh + (100% - 36vh)*var(--up,0));height:16vh;transition:bottom 1.1s cubic-bezier(.35,1.4,.5,1);z-index:2}
+.monkey svg{display:block;width:100%;height:100%;overflow:visible}
+.plate{position:absolute;bottom:0;left:0;right:0;border-radius:2.4vh;padding:.9vh 0;text-align:center;font-size:3.2vh;line-height:1.1;background:var(--c);color:var(--ink);z-index:2}
+.plate b{display:block;font-size:4.4vh}
+.turn .plate{box-shadow:0 0 0 .7vh #fffdf4}
+.gain{position:absolute;left:0;right:0;top:-6vh;text-align:center;font-size:6vh;color:#fff3a6;text-shadow:0 .4vh #0006;animation:rise 1.8s ease-out forwards}
+.winner .monkey{animation:dance .5s ease-in-out infinite alternate}
+#party{position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden}
+#party i{position:absolute;top:-5vh;width:1.7vh;height:2.8vh;border-radius:.4vh;animation:fall 3.4s linear infinite}
+@keyframes pop{0%{transform:scale(.5) rotate(-10deg)}65%{transform:scale(1.08) rotate(3deg)}}
+@keyframes rise{to{transform:translateY(-6vh);opacity:0}}
+@keyframes dance{from{transform:rotate(-9deg)}to{transform:rotate(9deg) translateY(-1vh)}}
+@keyframes fall{to{transform:translateY(112vh) rotate(720deg)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gæt mit dyr</title>
+<link rel="stylesheet" href="game.css">
+</head>
+<body>
+<main>
+ <section id="stage" aria-live="polite">
+  <h1>Gæt mit <span>dyr</span></h1>
+  <div id="show" aria-hidden="true"></div>
+  <h2 id="title"></h2>
+  <p id="text"></p>
+  <div id="time" hidden><i></i></div>
+  <div id="buttons"></div>
+ </section>
+ <section id="board" aria-label="Point"></section>
+</main>
+<div id="party" aria-hidden="true"></div>
+<script src="../../shared/synth.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

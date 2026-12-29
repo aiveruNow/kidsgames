@@ -82,6 +82,22 @@ D-pad mode. Only Hej Banan activates jump while its native jumping flag is on.
 Use Pile to switch back to the D-pad. Sounds are local synthesized effects,
 muted with Lyd til. Profiles contain no executable code.
 
+## Party games
+
+Since app version 0.25 a game can give each phone its own screen.
+games/gaet-mit-dyr is the reference. `KuttiRemote.connected()` returns the
+connected player numbers, such as "1,3". `KuttiRemote.players(json)` takes an
+array of four strings, one per player. Each is a layout message with
+`profile.layout` set to `party` and a `party` object: title, text, color, ink,
+image, up to four choices (image, label, off), up to two buttons and exit (shows
+Tilbage). Images are PNG or WebP data URLs. Each phone only receives its own
+string, so secrets stay private. `KuttiController.press(key, player)` gets
+`p<round>:<n>`, where n is 0 to 3 for choices and 90 or 91 for buttons. Navigate
+to `/connect` to open pairing. Older apps lack `players`, so check for it.
+Commit the regenerated remote/ files when android-tv/connect changes.
+
+## Sensors
+
 Sensor controls are experiments for a future secure deployment. In a supported
 secure context the user must opt in per session. Tilt uses device orientation
 for left/right. Loud converts an amplitude threshold to OK on the phone.

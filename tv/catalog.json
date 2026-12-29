@@ -6,6 +6,7 @@
   "games": [
     {"id":"hej-banan", "title":"Hej Banan", "query":"barn=ari", "adapter":"banan"},
     {"id":"vanakkam", "title":"Vanakkam", "section":"Lær tamilsk", "cover":"cover.svg"},
+    {"id":"gaet-mit-dyr", "title":"Gæt mit dyr", "section":"Spil sammen", "cover":"cover.svg"},
     {"id":"skriv-og-gaet", "title":"Skriv og gæt", "section":"Kreativitet", "cover":"cover.svg"},
     {"id":"prinsesse-laer-tallene", "title":"Lær tallene", "section":"Matematik", "query":"barn=riyana&start=1", "adapter":"riyana", "art":"numbers"},
     {"id":"prinsesse-find-tallet", "title":"Find tallet", "section":"Matematik", "query":"barn=riyana&start=1", "adapter":"riyana", "art":"balloons"},

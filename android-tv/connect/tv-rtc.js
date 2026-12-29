@@ -2,7 +2,7 @@
 // Hosted exclusively in the bundled TV WebView. Never navigate this view to remote code.
 const TV17=(()=>{
  const {call,peer,local}=Connect17;
- const peers=new Map(),pending=new Set(),messages={mode:'menu',layout:'null',quiz:'null'};
+ const peers=new Map(),pending=new Set(),messages={mode:'menu',layout:'null',quiz:'null'},own={}; // own: a private layout per slot
  let key='',invite='',timer,busy=false,again=false,active=true;
  function send(slot,msg){
   const dc=peers.get(slot)?.dc;
@@ -16,6 +16,12 @@ const TV17=(()=>{
   }catch{drop(slot)}
  }
  function update(type,data){
+  if(type.startsWith('own')){
+   const slot=Number(type.slice(3));
+   if(own[slot]!==data){own[slot]=data;send(slot,'layout '+data)}
+   return;
+  }
+  if(type==='layout')for(const slot in own)delete own[slot];
   messages[type]=data;
   for(const slot of peers.keys())send(slot,type+' '+data);
  }
@@ -47,7 +53,7 @@ const TV17=(()=>{
      if(!valid()||p.ready)return;
      clearTimeout(timeout);p.ready=true;
      send(slot,'hello '+slot+' '+messages.mode);
-     send(slot,'layout '+messages.layout);
+     send(slot,'layout '+(own[slot]??messages.layout));
      if(messages.quiz!=='null')send(slot,'quiz '+messages.quiz);
      Bridge17.status(slot,true);
     };
