@@ -10664,6 +10664,81 @@ function connectRTC(code){
  return ws;
 }
 
+// One-speaker imitation test. Compare spectral sequences, never infer a word or accent.
+const localWord=(()=>{
+ const edges=[140,260,390,540,720,930,1170,1450,1770,2140,2570,3060,3620,4260,5000,5900,7000];
+ function sample(db,hz){
+  const bands=[];
+  for(let i=1;i<edges.length;i++){
+   const a=Math.round(edges[i-1]/hz),b=Math.round(edges[i]/hz);
+   let power=0;
+   for(let j=a;j<b;j++)power+=10**(db[j]/10);
+   bands.push(10*Math.log10(1e-12+power/(b-a)));
+  }
+  const peak=Math.max(...bands);
+  return {peak,bands:bands.map(x=>Math.max(-45,x-peak))};
+ }
+ function trim(frames){
+  const peaks=frames.map(f=>f.peak).sort((a,b)=>a-b);
+  if(peaks.length<16)return null;
+  const high=peaks[Math.floor(.94*peaks.length)],low=peaks[Math.floor(.12*peaks.length)];
+  if(high< -75||high-low<10)return null;
+  const voiced=frames.map(f=>f.peak>Math.max(low+6,high-24));
+  const first=voiced.indexOf(true),last=voiced.lastIndexOf(true);
+  if(voiced.filter(Boolean).length<10||last-first<14||last-first>145)return null;
+  return frames.slice(first,last+1).map(f=>f.bands);
+ }
+ function distance(a,b){
+  const ratio=a.length/b.length;
+  if(ratio<.5||ratio>2)return Infinity;
+  let row=Array(b.length+1).fill(Infinity);row[0]=0;
+  for(let i=1;i<=a.length;i++){
+   const next=Array(b.length+1).fill(Infinity);
+   for(let j=1;j<=b.length;j++){
+    if(Math.abs(i/a.length-j/b.length)>.26)continue;
+    const cost=a[i-1].reduce((sum,x,k)=>sum+(x-b[j-1][k])**2,0)/a[0].length;
+    next[j]=Math.min(row[j-1]+2*cost,row[j]+cost+4,next[j-1]+cost+4);
+   }
+   row=next;
+  }
+  return Math.sqrt(row[b.length]/(a.length+b.length));
+ }
+ function capture(level,done){
+  let ctx,stream,timer,interval,closed=false;
+  function close(){
+   closed=true;clearTimeout(timer);clearInterval(interval);
+   stream?.getTracks().forEach(t=>t.stop());
+   if(ctx&&ctx.state!=='closed')ctx.close().catch(()=>{});
+  }
+  function finish(data,error){if(!closed){close();done(data,error)}}
+  async function begin(){
+   ctx=new (window.AudioContext||window.webkitAudioContext)();
+   const resume=ctx.resume().catch(()=>null);
+   stream=await navigator.mediaDevices.getUserMedia({audio:true});
+   if(closed){close();return}
+   await resume;
+   if(closed)return;
+   if(ctx.state!=='running')throw Error();
+   const analyser=ctx.createAnalyser();
+   analyser.fftSize=2048;analyser.smoothingTimeConstant=0;
+   ctx.createMediaStreamSource(stream).connect(analyser);
+   const bins=new Float32Array(analyser.frequencyBinCount),frames=[];
+   clearTimeout(timer);
+   level(0);
+   interval=setInterval(()=>{
+    analyser.getFloatFrequencyData(bins);
+    const frame=sample(bins,ctx.sampleRate/analyser.fftSize);
+    frames.push(frame);level(Math.min(1,Math.max(0,(frame.peak+85)/60)));
+   },16);
+   timer=setTimeout(()=>finish(trim(frames)),3000);
+  }
+  timer=setTimeout(()=>finish(null,true),20000);
+  begin().catch(()=>finish(null,true));
+  return close;
+ }
+ return {capture,distance};
+})();
+
 // HTTPS controller only. Keep the transcript on the phone and send a round event.
 window.kuttiSpeech=(()=>{
  const box=document.createElement('section');
@@ -10675,19 +10750,19 @@ window.kuttiSpeech=(()=>{
  #speech button[aria-pressed=true]{background:#ffcb60}
  #speech select{font:inherit;background:#17314c;color:white;border:1px solid #ffffff44;padding:8px;border-radius:10px}
  #speech output{font-size:clamp(16px,4.6vw,23px);line-height:1.45;max-width:95%}
- #speech small{max-width:34ch;color:#c1d5e6;line-height:1.35}
+ #speech progress{width:100%;accent-color:#61eed2}#speech small{display:block;max-width:34ch;color:#c1d5e6;line-height:1.35}
  @media(orientation:landscape) and (max-height:540px){#speech{display:grid;grid-template-columns:1fr 1fr;justify-items:center;align-content:center;gap:8px}#speech button{padding:9px 16px}}
  </style>
  <output aria-live="polite"></output>
  <button id="speak" aria-pressed="false"><svg width="24" height="30" viewBox="0 0 24 30" aria-hidden="true"><rect x="7" y="1" width="10" height="17" rx="5" fill="currentColor"/><path d="M3 13a9 9 0 0 0 18 0m-9 9v6m-5 0h10" stroke="currentColor" fill="none" stroke-width="2.5" stroke-linecap="round"/></svg><span></span></button>
- <select aria-label="Sprog til talegenkendelse"><option value="ta-IN">Tamilsk · Indien</option><option value="ta-LK">Tamilsk · Sri Lanka</option><option value="en-IN">Engelsk · Indien (test)</option><option value="da-DK">Dansk · test</option></select>
- <small>Din browser kan sende lyd til sin taletjeneste. KuttiPlay gemmer ingen optagelse.</small>`;
+ <select aria-label="Sprog til talegenkendelse"><option value="local">Lokal lydtest</option><option value="ta-IN">Tamilsk · Indien</option><option value="ta-LK">Tamilsk · Sri Lanka</option><option value="en-IN">Engelsk · Indien (test)</option><option value="da-DK">Dansk · test</option></select>
+ <div><progress hidden aria-label="Lydniveau" max="1" value="0"></progress><small>Din browser kan sende lyd til sin taletjeneste. KuttiPlay gemmer ingen optagelse.</small></div>`;
  document.querySelector('.controls').before(box);
  const button=box.querySelector('button'),label=button.querySelector('span'),lang=box.querySelector('select'),out=box.querySelector('output');
  const API=window.SpeechRecognition||window.webkitSpeechRecognition;
  const ua=navigator.userAgent;
  const ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
- // iOS Dictation does not list Tamil. Try the Latin spelling for this word only.
+ const meter=box.querySelector("progress"),notice=box.querySelector("small"),standard=notice.textContent;
  if(ios)lang.value='en-IN';
  const browser=ios&&[['GSA/','Google'],['CriOS/','Chrome'],['FxiOS/','Firefox'],['EdgiOS/','Edge']].find(([tag])=>ua.includes(tag))?.[1];
  const micHelp=browser?'Indstillinger → Apps → '+browser+' → Mikrofon. Genindlæs siden.'
@@ -10695,13 +10770,15 @@ window.kuttiSpeech=(()=>{
  let endSpeech,active,round,timer,checking,granted=false;
  const test=()=>lang.value==='da-DK';
  const readyText=()=>test()?'Sig “hej” for at teste tale på mobilen.':lang.value==='en-IN'?'Sig Vanakkam. Vi tester ordet med engelsk talegenkendelse.':'Tryk og sig வணக்கம்';
- lang.onchange=()=>{idle();out.textContent=granted?readyText():'Tryk for at give adgang til mikrofonen.'};
+ lang.onchange=()=>{if(updateLocal())return;idle();out.textContent=granted?readyText():'Tryk for at give adgang til mikrofonen.'};
  function idle(){
+  if(local()){localIdle();return}
   label.textContent=granted?(test()?'Sig hej':'Sig Vanakkam'):'Aktivér mikrofon';
   button.setAttribute('aria-pressed','false');
   lang.disabled=false;
  }
  function stop(){
+  if(cancelLocal){cancelLocal();cancelLocal=null;meter.hidden=true;out.textContent='Stoppet. Tryk igen.'}
   const old=active;active=null;endSpeech=null;
   clearTimeout(timer);
   try{old?.abort()}catch{}
@@ -10713,6 +10790,9 @@ window.kuttiSpeech=(()=>{
   const next=data?.game==='vanakkam'&&data.profile.layout==='speech'?data.round:null;
   if(next!==round){
    stop();round=next;box.hidden=!next;
+   example=null;
+   if(next&&data.profile.localWord)lang.value='local';
+   if(next&&updateLocal())return true;
    button.disabled=false;
    out.textContent=granted?readyText():'Tryk for at give adgang til mikrofonen.';
   }
@@ -10745,10 +10825,48 @@ window.kuttiSpeech=(()=>{
    out.textContent=error.name==='NotAllowedError'?'Mikrofon afvist. '+micHelp:'Kan ikke åbne mikrofonen. Luk andre lydapps og prøv i Safari.';
   }
  }
+ let cancelLocal,example;
+ const local=()=>lang.value==='local';
+ function localIdle(){
+  button.disabled=false;lang.disabled=false;meter.hidden=true;
+  label.textContent=example?'Gentag ordet':'Giv eksempel';
+  button.setAttribute('aria-pressed','false');
+ }
+ function updateLocal(){
+  button.disabled=false;
+  notice.textContent=local()?'Lyden bliver på mobilen. Testen sammenligner kun lyde.':'';
+  if(!local()){example=null;notice.textContent=standard;return false}
+  localIdle();
+  out.textContent='Tryk og sig Vanakkam, når måleren vises.';
+  return true;
+ }
+ function listenLocal(emit){
+  if(cancelLocal){stop();emit(8);return}
+  button.setAttribute('aria-pressed','true');lang.disabled=true;
+  label.textContent='Annuller';out.textContent='Starter mikrofon …';
+  cancelLocal=localWord.capture(value=>{
+   if(meter.hidden){
+    meter.hidden=false;meter.style.display='';emit(0);
+    out.textContent='Sig Vanakkam nu …';
+   }
+   meter.value=value;
+  },(sample,failed)=>{
+   cancelLocal=null;localIdle();
+   if(failed){out.textContent='Mikrofonen kunne ikke starte. '+micHelp;emit(4);return}
+   if(!sample){out.textContent='Ingen tydelig lyd. Tal tættere på mikrofonen.';emit(3);return}
+   if(!example){
+    example=sample;localIdle();out.textContent='Tryk og gentag Vanakkam med samme stemme.';emit(9);return;
+   }
+   const match=localWord.distance(example,sample)<6.3;
+   out.textContent=match?'✓ Det ligner dit eksempel!':'Lydene er forskellige. Prøv igen.';
+   emit(match?10:11);
+  });
+ }
  button.onclick=()=>{
   if(!round||!document.body.classList.contains('online')){out.textContent='Forbind til TV’et igen.';return}
   const diagnostic=test();
   const emit=n=>!diagnostic&&send('p'+round+':'+n);
+  if(local()){listenLocal(emit);return}
   if(checking){stop();return}
   if(!granted){checkMic(emit);return}
   if(!API){out.textContent='Talegenkendelse mangler. Åbn linket i Safari.';return}

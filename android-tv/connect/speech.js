@@ -9,19 +9,19 @@ window.kuttiSpeech=(()=>{
  #speech button[aria-pressed=true]{background:#ffcb60}
  #speech select{font:inherit;background:#17314c;color:white;border:1px solid #ffffff44;padding:8px;border-radius:10px}
  #speech output{font-size:clamp(16px,4.6vw,23px);line-height:1.45;max-width:95%}
- #speech small{max-width:34ch;color:#c1d5e6;line-height:1.35}
+ #speech progress{width:100%;accent-color:#61eed2}#speech small{display:block;max-width:34ch;color:#c1d5e6;line-height:1.35}
  @media(orientation:landscape) and (max-height:540px){#speech{display:grid;grid-template-columns:1fr 1fr;justify-items:center;align-content:center;gap:8px}#speech button{padding:9px 16px}}
  </style>
  <output aria-live="polite"></output>
  <button id="speak" aria-pressed="false"><svg width="24" height="30" viewBox="0 0 24 30" aria-hidden="true"><rect x="7" y="1" width="10" height="17" rx="5" fill="currentColor"/><path d="M3 13a9 9 0 0 0 18 0m-9 9v6m-5 0h10" stroke="currentColor" fill="none" stroke-width="2.5" stroke-linecap="round"/></svg><span></span></button>
- <select aria-label="Sprog til talegenkendelse"><option value="ta-IN">Tamilsk · Indien</option><option value="ta-LK">Tamilsk · Sri Lanka</option><option value="en-IN">Engelsk · Indien (test)</option><option value="da-DK">Dansk · test</option></select>
- <small>Din browser kan sende lyd til sin taletjeneste. KuttiPlay gemmer ingen optagelse.</small>`;
+ <select aria-label="Sprog til talegenkendelse"><option value="local">Lokal lydtest</option><option value="ta-IN">Tamilsk · Indien</option><option value="ta-LK">Tamilsk · Sri Lanka</option><option value="en-IN">Engelsk · Indien (test)</option><option value="da-DK">Dansk · test</option></select>
+ <div><progress hidden aria-label="Lydniveau" max="1" value="0"></progress><small>Din browser kan sende lyd til sin taletjeneste. KuttiPlay gemmer ingen optagelse.</small></div>`;
  document.querySelector('.controls').before(box);
  const button=box.querySelector('button'),label=button.querySelector('span'),lang=box.querySelector('select'),out=box.querySelector('output');
  const API=window.SpeechRecognition||window.webkitSpeechRecognition;
  const ua=navigator.userAgent;
  const ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
- // iOS Dictation does not list Tamil. Try the Latin spelling for this word only.
+ const meter=box.querySelector("progress"),notice=box.querySelector("small"),standard=notice.textContent;
  if(ios)lang.value='en-IN';
  const browser=ios&&[['GSA/','Google'],['CriOS/','Chrome'],['FxiOS/','Firefox'],['EdgiOS/','Edge']].find(([tag])=>ua.includes(tag))?.[1];
  const micHelp=browser?'Indstillinger → Apps → '+browser+' → Mikrofon. Genindlæs siden.'
@@ -29,13 +29,15 @@ window.kuttiSpeech=(()=>{
  let endSpeech,active,round,timer,checking,granted=false;
  const test=()=>lang.value==='da-DK';
  const readyText=()=>test()?'Sig “hej” for at teste tale på mobilen.':lang.value==='en-IN'?'Sig Vanakkam. Vi tester ordet med engelsk talegenkendelse.':'Tryk og sig வணக்கம்';
- lang.onchange=()=>{idle();out.textContent=granted?readyText():'Tryk for at give adgang til mikrofonen.'};
+ lang.onchange=()=>{if(updateLocal())return;idle();out.textContent=granted?readyText():'Tryk for at give adgang til mikrofonen.'};
  function idle(){
+  if(local()){localIdle();return}
   label.textContent=granted?(test()?'Sig hej':'Sig Vanakkam'):'Aktivér mikrofon';
   button.setAttribute('aria-pressed','false');
   lang.disabled=false;
  }
  function stop(){
+  if(cancelLocal){cancelLocal();cancelLocal=null;meter.hidden=true;out.textContent='Stoppet. Tryk igen.'}
   const old=active;active=null;endSpeech=null;
   clearTimeout(timer);
   try{old?.abort()}catch{}
@@ -47,6 +49,9 @@ window.kuttiSpeech=(()=>{
   const next=data?.game==='vanakkam'&&data.profile.layout==='speech'?data.round:null;
   if(next!==round){
    stop();round=next;box.hidden=!next;
+   example=null;
+   if(next&&data.profile.localWord)lang.value='local';
+   if(next&&updateLocal())return true;
    button.disabled=false;
    out.textContent=granted?readyText():'Tryk for at give adgang til mikrofonen.';
   }
@@ -79,10 +84,48 @@ window.kuttiSpeech=(()=>{
    out.textContent=error.name==='NotAllowedError'?'Mikrofon afvist. '+micHelp:'Kan ikke åbne mikrofonen. Luk andre lydapps og prøv i Safari.';
   }
  }
+ let cancelLocal,example;
+ const local=()=>lang.value==='local';
+ function localIdle(){
+  button.disabled=false;lang.disabled=false;meter.hidden=true;
+  label.textContent=example?'Gentag ordet':'Giv eksempel';
+  button.setAttribute('aria-pressed','false');
+ }
+ function updateLocal(){
+  button.disabled=false;
+  notice.textContent=local()?'Lyden bliver på mobilen. Testen sammenligner kun lyde.':'';
+  if(!local()){example=null;notice.textContent=standard;return false}
+  localIdle();
+  out.textContent='Tryk og sig Vanakkam, når måleren vises.';
+  return true;
+ }
+ function listenLocal(emit){
+  if(cancelLocal){stop();emit(8);return}
+  button.setAttribute('aria-pressed','true');lang.disabled=true;
+  label.textContent='Annuller';out.textContent='Starter mikrofon …';
+  cancelLocal=localWord.capture(value=>{
+   if(meter.hidden){
+    meter.hidden=false;meter.style.display='';emit(0);
+    out.textContent='Sig Vanakkam nu …';
+   }
+   meter.value=value;
+  },(sample,failed)=>{
+   cancelLocal=null;localIdle();
+   if(failed){out.textContent='Mikrofonen kunne ikke starte. '+micHelp;emit(4);return}
+   if(!sample){out.textContent='Ingen tydelig lyd. Tal tættere på mikrofonen.';emit(3);return}
+   if(!example){
+    example=sample;localIdle();out.textContent='Tryk og gentag Vanakkam med samme stemme.';emit(9);return;
+   }
+   const match=localWord.distance(example,sample)<6.3;
+   out.textContent=match?'✓ Det ligner dit eksempel!':'Lydene er forskellige. Prøv igen.';
+   emit(match?10:11);
+  });
+ }
  button.onclick=()=>{
   if(!round||!document.body.classList.contains('online')){out.textContent='Forbind til TV’et igen.';return}
   const diagnostic=test();
   const emit=n=>!diagnostic&&send('p'+round+':'+n);
+  if(local()){listenLocal(emit);return}
   if(checking){stop();return}
   if(!granted){checkMic(emit);return}
   if(!API){out.textContent='Talegenkendelse mangler. Åbn linket i Safari.';return}

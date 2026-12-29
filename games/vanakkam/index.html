@@ -10,23 +10,23 @@ h1{font-size:13vh;line-height:1.55;margin:0;color:#61eed2}
 p{margin:0 0 7vh;font-size:6vh}
 #feedback{font-size:4.7vh;min-height:8vh}
 small{display:block;color:#b8cce1;margin-top:3vh;font-size:3.3vh}
-[data-state="1"]{color:#61eed2}
+[data-state="10"],[data-state="1"]{color:#61eed2}
 [data-state="2"]{color:#ffcb60}
 </style>
 <main>
 <h1 lang="ta">வணக்கம்</h1>
 <p>Vanakkam · Hej</p>
-<div id="feedback" role="status">Tryk på mikrofonen på mobilen og sig Vanakkam</div>
+<div id="feedback" role="status">Sig Vanakkam på mobilen, og gentag ordet</div>
 <small>Brug Connect → HTTPS på TV’et og Safari på mobilen</small>
 </main>
 <script>
 const round=Date.now();
-const messages=['Jeg lytter …','✓ Flot! Jeg hørte Vanakkam','Prøv igen. Sig Vanakkam','Ingen tale registreret. Prøv igen','Tjek talegenkendelse på mobilen','Tale registreret, men intet ord genkendt','Intet svar fra taletjenesten. Prøv igen','Tale registreret …'];
+const messages=['Jeg lytter …','✓ Flot! Jeg hørte Vanakkam','Prøv igen. Sig Vanakkam','Ingen tale registreret. Prøv igen','Tjek talegenkendelse på mobilen','Tale registreret, men intet ord genkendt','Intet svar fra taletjenesten. Prøv igen','Tale registreret …','Stoppet','Tryk og gentag Vanakkam','✓ Det ligner dit eksempel!','Lydene er forskellige. Prøv igen'];
 const feedback=document.getElementById('feedback');
 let timer;
 window.KuttiController={press(key){
  const [id,n]=key.split(':');
- if(id!=='p'+round||!/^[0-7]$/.test(n))return;
+ if(id!=='p'+round||!/^(?:[0-9]|1[01])$/.test(n))return;
  clearTimeout(timer);
  feedback.textContent=messages[n];
  feedback.dataset.state=n;
@@ -34,7 +34,7 @@ window.KuttiController={press(key){
 }};
 window.KuttiRemote?.layout(JSON.stringify({
  game:'vanakkam',round,items:[],
- profile:{version:1,title:'Vanakkam',layout:'speech'}
+ profile:{version:1,title:'Vanakkam',layout:'speech',localWord:true}
 }));
 </script>
 </html>
