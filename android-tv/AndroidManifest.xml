@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dk.kidsgames.tv.preview" android:versionCode="18" android:versionName="0.18">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dk.kidsgames.tv.preview" android:versionCode="19" android:versionName="0.19">
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
@@ -7,6 +7,10 @@
     <application android:label="KuttiPlay" android:icon="@drawable/icon" android:banner="@drawable/banner"
         android:allowBackup="false" android:usesCleartextTraffic="false" android:hardwareAccelerated="true"
         android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen">
+        <service android:name=".KuttiAccessibilityService" android:exported="true" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE" android:label="KuttiPlay Console Mode">
+            <intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/console_accessibility"/>
+        </service>
         <activity android:name=".VideoActivity" android:exported="false" android:screenOrientation="landscape" android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize"/>
         <activity android:name=".MainActivity" android:exported="true" android:screenOrientation="landscape"
             android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize">

@@ -2,7 +2,7 @@ name: Kidsgames TV APK
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, feature/console-mode]
     paths:
       - 'android-tv/**'
       - 'games/**'

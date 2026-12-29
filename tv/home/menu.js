@@ -28,7 +28,7 @@ $('return').onclick=closeCategory;
 const params=new URLSearchParams(location.search);
 
 const rows=[];
-let connectIndex=-1;
+let connectIndex=-1, consoleIndex=-1;
 if(params.get('connect')==='1'){
  const connect=document.createElement('button');
  connect.id='connect';
@@ -36,6 +36,10 @@ if(params.get('connect')==='1'){
  connect.onclick=()=>{select(0);location.href='/connect'};
  $('update').before(connect);
  connectIndex=buttons.push(connect)-1;
+ const settings=document.createElement("button");
+ settings.textContent="⚙"; settings.setAttribute("aria-label","Konsolindstillinger");
+ settings.onclick=()=>{location.href="/console"};
+ $("update").after(settings); consoleIndex=buttons.push(settings)-1;
 }
 
 const play=id=>{location.href='/play/'+id};
@@ -198,7 +202,9 @@ document.addEventListener('keydown',e=>{
    return;
  }
  if(!$('shade').hidden)return;
+ if(index===consoleIndex){if(k==='ArrowLeft')select(1);if(k==='ArrowDown')select(0);return;}
  if(index===1){
+   if(k==='ArrowRight'&&consoleIndex>=0)select(consoleIndex);
    if(k==='ArrowDown')select(0);
    if(k==='ArrowLeft')select(connectIndex>=0?connectIndex:0);
    return;

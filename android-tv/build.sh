@@ -8,6 +8,7 @@ out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 mkdir -p "$out"/{classes,res/drawable-nodpi,res/drawable-xhdpi,assets/games,assets/shared} android-tv/build
 python3 android-tv/tools/brand.py "$out/res"
+cp -R android-tv/res/. "$out/res/"
 # Only the host packer needs this jar. Android supplies org.json at runtime.
 json=${TV_JSON_JAR:-"$out/json.jar"}
 if [[ ! -e "$json" ]]; then
