@@ -8,7 +8,7 @@ for icon in assets.glob("remote-*.png"):
     shutil.copyfile(icon,dest/icon.name)
 (dest/"manifest.webmanifest").write_text((assets/"manifest.webmanifest").read_text().replace('"/','"./'))
 page=(assets/"controller.html").read_text()
-rtc='\n'.join(Path('android-tv/connect',x+'.js').read_text() for x in ('rtc','phone-rtc','local-word','speech'))
+rtc='\n'.join(Path('android-tv/connect',x+'.js').read_text() for x in ('rtc','phone-rtc','local-word','speech','draw'))
 for old,new in [
     ('<html lang="da">', '<html lang="da"><meta name="referrer" content="no-referrer">'),
     ('"/remote-', '"./remote-'),('"/manifest.', '"./manifest.'),

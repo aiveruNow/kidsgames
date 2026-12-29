@@ -22,6 +22,7 @@ const remote=(()=>{
  }
  function stop(){
   window.kuttiSpeech?.stop();
+  window.kuttiDraw?.stop();
   epoch++;cleanup?.();cleanup=null;
   for(const b of tools.querySelectorAll('[data-sensor]'))b.setAttribute('aria-pressed','false');
  }
@@ -112,7 +113,8 @@ const remote=(()=>{
   const solo=jump&&p.layout==='jump';
   grid.hidden=quiz||manual||!tiles;
   const speech=window.kuttiSpeech?.render(quiz?null:state);
-  controls.hidden=quiz||!grid.hidden||!!speech;
+  const drawing=window.kuttiDraw?.render(quiz?null:state);
+  controls.hidden=quiz||!grid.hidden||!!speech||!!drawing;
   controls.classList.toggle('solo',solo&&!manual);
   el('toggle').hidden=quiz||!(tiles||solo);
   el('toggle').textContent=manual?'Spil':'Pile';
