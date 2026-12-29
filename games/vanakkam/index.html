@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="da">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vanakkam</title>
+<style>
+body{margin:0;height:100vh;background:#081729;color:white;display:grid;place-items:center;text-align:center;font:600 4vh system-ui,sans-serif}
+main{width:90vw}
+h1{font-size:13vh;line-height:1.55;margin:0;color:#61eed2}
+p{margin:0 0 7vh;font-size:6vh}
+#feedback{font-size:4.7vh;min-height:8vh}
+small{display:block;color:#b8cce1;margin-top:3vh;font-size:3.3vh}
+[data-state="1"]{color:#61eed2}
+[data-state="2"]{color:#ffcb60}
+</style>
+<main>
+<h1 lang="ta">வணக்கம்</h1>
+<p>Vanakkam · Hej</p>
+<div id="feedback" role="status">Tryk på mikrofonen på mobilen og sig Vanakkam</div>
+<small>Brug Connect → HTTPS på TV’et og Safari på mobilen</small>
+</main>
+<script>
+const round=Date.now();
+const messages=['Jeg lytter …','✓ Flot! Jeg hørte Vanakkam','Prøv igen. Sig Vanakkam','Jeg hørte ikke noget. Prøv igen','Tjek talegenkendelse på mobilen'];
+const feedback=document.getElementById('feedback');
+let timer;
+window.KuttiController={press(key){
+ const [id,n]=key.split(':');
+ if(id!=='p'+round||!/^[0-4]$/.test(n))return;
+ clearTimeout(timer);
+ feedback.textContent=messages[n];
+ feedback.dataset.state=n;
+ if(n==='0')timer=setTimeout(()=>{feedback.textContent=messages[3]},13000);
+}};
+window.KuttiRemote?.layout(JSON.stringify({
+ game:'vanakkam',round,items:[],
+ profile:{version:1,title:'Vanakkam',layout:'speech'}
+}));
+</script>
+</html>

@@ -1,0 +1,78 @@
+// HTTPS controller only. Keep the transcript on the phone and send a round event.
+window.kuttiSpeech=(()=>{
+ const box=document.createElement('section');
+ box.id='speech';
+ box.hidden=true;
+ box.innerHTML=`<style>
+ #speech{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:min(2.5dvh,18px);overflow:auto}
+ #speech button{background:#61eed2;color:#081729;border-radius:48px;display:flex;align-items:center;justify-content:center;gap:12px;padding:14px 26px;font-size:21px}
+ #speech button[aria-pressed=true]{background:#ffcb60}
+ #speech select{font:inherit;background:#17314c;color:white;border:1px solid #ffffff44;padding:8px;border-radius:10px}
+ #speech output{font-size:clamp(16px,4.6vw,23px);line-height:1.45;max-width:95%}
+ #speech small{max-width:34ch;color:#c1d5e6;line-height:1.35}
+ @media(orientation:landscape) and (max-height:540px){#speech{display:grid;grid-template-columns:1fr 1fr;justify-items:center;align-content:center;gap:8px}#speech button{padding:9px 16px}}
+ </style>
+ <output aria-live="polite"></output>
+ <button id="speak" aria-pressed="false"><svg width="24" height="30" viewBox="0 0 24 30" aria-hidden="true"><rect x="7" y="1" width="10" height="17" rx="5" fill="currentColor"/><path d="M3 13a9 9 0 0 0 18 0m-9 9v6m-5 0h10" stroke="currentColor" fill="none" stroke-width="2.5" stroke-linecap="round"/></svg><span></span></button>
+ <select aria-label="Tamilsk variant"><option value="ta-IN">Tamilsk · Indien</option><option value="ta-LK">Tamilsk · Sri Lanka</option></select>
+ <small>Din browser kan sende lyd til sin taletjeneste. KuttiPlay gemmer ingen optagelse.</small>`;
+ document.querySelector('.controls').before(box);
+ const button=box.querySelector('button'),label=button.querySelector('span'),lang=box.querySelector('select'),out=box.querySelector('output');
+ const API=window.SpeechRecognition||window.webkitSpeechRecognition;
+ let active,round,timer;
+ function stop(){
+  const old=active;active=null;
+  clearTimeout(timer);
+  try{old?.abort()}catch{}
+  label.textContent='Sig Vanakkam';
+  button.setAttribute('aria-pressed','false');
+  lang.disabled=false;
+ }
+ function render(data){
+  const next=data?.game==='vanakkam'&&data.profile.layout==='speech'?data.round:null;
+  if(next!==round){
+   stop();round=next;box.hidden=!next;
+   button.disabled=!API;
+   out.textContent=API?'Tryk og sig வணக்கம்':'Talegenkendelse mangler. Prøv i Safari på iPhone.';
+  }
+  return !!next;
+ }
+ button.onclick=()=>{
+  if(!round||!API||!document.body.classList.contains('online'))return;
+  const emit=n=>send('p'+round+':'+n);
+  if(active){stop();emit(3);out.textContent='Stoppet. Prøv igen.';return}
+  let rec;
+  const finish=(n,text)=>{
+   if(active!==rec)return;
+   stop();out.textContent=text;emit(n);
+  };
+  try{
+   rec=active=new API();
+   rec.lang=lang.value;rec.continuous=false;rec.interimResults=false;rec.maxAlternatives=1;
+   rec.onstart=()=>{
+    if(active!==rec)return;
+    out.textContent='Jeg lytter …';emit(0);
+    timer=setTimeout(()=>finish(3,'Jeg hørte ikke noget. Prøv igen.'),10000);
+   };
+   rec.onresult=e=>{
+    if(active!==rec)return;
+    const result=e.results[e.resultIndex||0];
+    if(!result||result.isFinal===false)return;
+    const heard=String(result[0].transcript).trim().normalize('NFC');
+    const word=heard.toLowerCase().replace(/[.,!?।…]+$/u,'').trim();
+    if(word==='வணக்கம்'||word==='vanakkam'||word==='vaṇakkam')finish(1,'✓ Vanakkam!');
+    else finish(2,'Jeg hørte “'+heard.slice(0,55)+'”. Prøv igen.');
+   };
+   rec.onerror=e=>{
+    if(e.error==='no-speech')return finish(3,'Jeg hørte ikke noget. Prøv igen.');
+    const denied=['not-allowed','service-not-allowed','audio-capture'].includes(e.error);
+    finish(4,denied?'Tillad mikrofon og talegenkendelse i Safari.':'Kunne ikke genkende tale. Prøv den anden variant i Safari.');
+   };
+   rec.onend=()=>finish(3,'Jeg hørte ikke noget. Prøv igen.');
+   label.textContent='Stop';lang.disabled=true;button.setAttribute('aria-pressed','true');
+   out.textContent='Starter mikrofon …';
+   rec.start();
+  }catch{stop();emit(4);out.textContent='Kan ikke starte talegenkendelse. Prøv i Safari.'}
+ };
+ return {render,stop};
+})();
