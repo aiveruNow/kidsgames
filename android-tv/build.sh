@@ -31,7 +31,7 @@ java -cp "$host:$json" dk.kidsgames.tv.preview.Pack "$out/assets"
 java -cp "$host:$json" dk.kidsgames.tv.preview.UpdateTest "$out/assets"
 cp android-tv/player/index.html "$out/assets/player.html"
 "$bt/aapt2" compile --dir "$out/res" -o "$out/res.zip"
-"$bt/aapt2" link -I "$jar" --manifest android-tv/AndroidManifest.xml -A "$out/assets" -0 mp3 -o "$out/app.apk" "$out/res.zip"
+"$bt/aapt2" link --rename-manifest-package dk.kidsgames.kuttiplay -I "$jar" --manifest android-tv/AndroidManifest.xml -A "$out/assets" -0 mp3 -o "$out/app.apk" "$out/res.zip"
 java -m jdk.compiler/com.sun.tools.javac.Main -source 8 -target 8 -cp "$connectCP" -bootclasspath "$jar:$bt/core-lambda-stubs.jar" -d "$out/classes" android-tv/src/*.java
 "$bt/d8" --min-api 26 --lib "$jar" --output "$out" "$out"/classes/dk/kidsgames/tv/preview/*.class "${deps[@]}"
 (cd "$out" && zip -q app.apk classes.dex)
