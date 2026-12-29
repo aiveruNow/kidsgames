@@ -229,7 +229,7 @@ public final class MainActivity extends Activity {
     private void launch(String id) {
         if(store==null){notice("Kunne ikke åbne spilbiblioteket.");finish();return;}
         boolean menu=id==null;
-        String page=menu?Catalog.HOME+"?connect=1&videos=1&intro="+(firstLaunch?"1":"0")+"&last="+lastGame:store.route(id);
+        String page=menu?Catalog.HOME+"?connect=1&videos=1&console=1&intro="+(firstLaunch?"1":"0")+"&last="+lastGame:store.route(id);
         firstLaunch=false;
         if(page==null){notice("Spillet er ikke tilgængeligt.");return;}
         if(!menu)lastGame=id;

@@ -1,6 +1,6 @@
 'use strict';
 const $=id=>document.getElementById(id);
-const buttons=[$('play'),$('update')];
+const buttons=[$('play')];
 let index=0, column=0;
 function select(n){buttons[n].focus({preventScroll:true})}
 function openCategory(i,title){
@@ -12,6 +12,7 @@ function openCategory(i,title){
 function closeCategory(){
  if(window.skipKuttiIntro?.())return true;
  if(videoList.close())return true;
+ if(rail.close())return true;
  if(shelf){
    shelf.panel.remove();
    shelf=null;
@@ -28,22 +29,46 @@ $('return').onclick=closeCategory;
 const params=new URLSearchParams(location.search);
 
 const rows=[];
-let connectIndex=-1, consoleIndex=-1;
+let connectIndex=-1;
 if(params.get('connect')==='1'){
  const connect=document.createElement('button');
  connect.id='connect';
  connect.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M10 18h4"/></svg>Connect';
  connect.onclick=()=>{select(0);location.href='/connect'};
- $('update').before(connect);
+ document.querySelector('main header').append(connect);
  connectIndex=buttons.push(connect)-1;
- const settings=document.createElement("button");
- settings.textContent="⚙"; settings.setAttribute("aria-label","Konsolindstillinger");
- settings.onclick=()=>{location.href="/console"};
- $("update").after(settings); consoleIndex=buttons.push(settings)-1;
 }
 
 const play=id=>{location.href='/play/'+id};
-$('update').onclick=()=>{location.href='/update'};
+
+// The menu keeps the remembered tile in "index", so closing returns to it.
+const rail=(()=>{
+ const main=document.querySelector('main'),items=[$('update')];
+ // Only TV apps with a settings screen ask for the button.
+ if(params.get('console')==='1'){$('settings').hidden=false;items.push($('settings'))}
+ const isOpen=()=>main.classList.contains('rail-open');
+ items.forEach(btn=>btn.onfocus=()=>main.classList.add('rail-open'));
+ function open(){items[0].focus({preventScroll:true})}
+ function close(){
+   if(!isOpen())return false;
+   main.classList.remove('rail-open');
+   select(index);
+   return true;
+ }
+ function key(e){
+   if(!isOpen())return false;
+   const i=items.indexOf(document.activeElement);
+   if(['Enter','Select',' '].includes(e.key)){if(!e.repeat)items[i]?.click()}
+   else if(e.key==='ArrowRight')close();
+   else if(e.key==='ArrowUp')items[Math.max(0,i-1)].focus();
+   else if(e.key==='ArrowDown')items[Math.min(items.length-1,i+1)].focus();
+   return true;
+ }
+ $('update').onclick=()=>{close();location.href='/update'};
+ $('settings').onclick=()=>{close();location.href='/console'};
+ $('rail-shade').onclick=close;
+ return {open,close,key};
+})();
 
 function gameCover(game){
  const icon=['numbers','balloons','stars','chest'].indexOf(game.art);
@@ -197,29 +222,22 @@ document.addEventListener('keydown',e=>{
  if(k==='Escape'||k==='Backspace'){closeCategory();return}
  if(shelf){shelfKey(e);return}
  if(videoList.key(e))return;
+ if(rail.key(e))return;
  if(['Enter','Select',' '].includes(k)){
    if(!e.repeat)($('shade').hidden?buttons[index]:$('return')).click();
    return;
  }
  if(!$('shade').hidden)return;
- if(index===consoleIndex){if(k==='ArrowLeft')select(1);if(k==='ArrowDown')select(0);return;}
- if(index===1){
-   if(k==='ArrowRight'&&consoleIndex>=0)select(consoleIndex);
-   if(k==='ArrowDown')select(0);
-   if(k==='ArrowLeft')select(connectIndex>=0?connectIndex:0);
-   return;
- }
  if(index===connectIndex){
-   if(k==='ArrowRight')select(1);
    if(k==='ArrowDown'||k==='ArrowLeft')select(0);
    return;
  }
- if(index===0){if(k==='ArrowUp'||k==='ArrowRight')select(connectIndex>=0?connectIndex:1);if(k==='ArrowDown')select(rows.length?at(0):0);return}
+ if(index===0){if(k==='ArrowLeft')rail.open();if((k==='ArrowUp'||k==='ArrowRight')&&connectIndex>=0)select(connectIndex);if(k==='ArrowDown')select(rows.length?at(0):0);return}
  const row=rows.findIndex(line=>line.ids.includes(index));
  const position=rows[row].ids.indexOf(index);
  if(k==='ArrowUp')select(row===0?0:at(row-1));
  if(k==='ArrowDown' && rows[row+1])select(at(row+1));
- if(k==='ArrowLeft' && position>0)select(index-1);
+ if(k==='ArrowLeft'){if(position>0)select(index-1);else rail.open()}
  if(k==='ArrowRight' && position<rows[row].ids.length-1)select(index+1);
 });
 
