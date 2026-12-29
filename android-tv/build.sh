@@ -26,9 +26,10 @@ cat android-tv/connect/{rtc,tv-rtc}.js > "$out/assets/cloud.js"
 python3 android-tv/tools/webremote.py "$out/assets"
 host="$out/host"
 mkdir "$host"
-java -m jdk.compiler/com.sun.tools.javac.Main -cp "$json" -d "$host" android-tv/src/{Catalog,ContentStore}.java android-tv/tools/Pack.java android-tv/tests/*.java
+java -m jdk.compiler/com.sun.tools.javac.Main -cp "$json" -d "$host" android-tv/src/{Catalog,ContentStore,AppUpdate}.java android-tv/tools/Pack.java android-tv/tests/*.java
 java -cp "$host:$json" dk.kidsgames.tv.preview.Pack "$out/assets"
 java -cp "$host:$json" dk.kidsgames.tv.preview.UpdateTest "$out/assets"
+java -cp "$host:$json" dk.kidsgames.tv.preview.AppUpdateTest
 cp android-tv/player/index.html "$out/assets/player.html"
 "$bt/aapt2" compile --dir "$out/res" -o "$out/res.zip"
 "$bt/aapt2" link --rename-manifest-package dk.kidsgames.kuttiplay -I "$jar" --manifest android-tv/AndroidManifest.xml -A "$out/assets" -0 mp3 -o "$out/app.apk" "$out/res.zip"

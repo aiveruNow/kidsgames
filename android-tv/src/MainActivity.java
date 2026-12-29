@@ -3,6 +3,7 @@ package dk.kidsgames.tv.preview;
 import android.app.Activity;
 import android.widget.Toast;
 import android.os.Bundle;
+import android.content.pm.PackageInstaller;
 import android.view.*;
 import android.webkit.*;
 import java.io.*;
@@ -70,7 +71,16 @@ public final class MainActivity extends Activity {
         try {
             store=new ContentStore(new File(getFilesDir(),"content-16"),getAssets().open("bundled.json"),
                 ContentStore.read(getAssets().open(Catalog.FILE),Catalog.MAX_BYTES));
+            // Content saved by an older app would otherwise hide the newer copy in this one.
+            android.content.SharedPreferences prefs=getSharedPreferences("app",MODE_PRIVATE);
+            if(prefs.getInt("version",0)!=version()){
+                store.reset();
+                prefs.edit().putInt("version",version()).apply();
+            }
         } catch(Exception e) { android.util.Log.w("KuttiPlay","Using bundled content",e); }
+        android.content.IntentFilter filter=new android.content.IntentFilter(installAction());
+        if(android.os.Build.VERSION.SDK_INT>=33)registerReceiver(installResult,filter,RECEIVER_NOT_EXPORTED);
+        else registerReceiver(installResult,filter,null,null);
         home();
     }
     @Override public void onWindowFocusChanged(boolean focused) {
@@ -112,7 +122,101 @@ public final class MainActivity extends Activity {
     }
 
     private void notice(String text) { Toast.makeText(this,text,Toast.LENGTH_LONG).show(); }
+    private int version() throws android.content.pm.PackageManager.NameNotFoundException {
+        return getPackageManager().getPackageInfo(getPackageName(),0).versionCode;
+    }
+    private String installAction(){return getPackageName()+".INSTALL";}
+    private UpdateDialog installing;
+    private volatile int installSession=-1;
+    private final android.content.BroadcastReceiver installResult=new android.content.BroadcastReceiver(){
+        @Override public void onReceive(android.content.Context context,android.content.Intent result){
+            // Before Android 13 other apps can send this action too, so only react to our own session.
+            if(installSession<0 || result.getIntExtra(PackageInstaller.EXTRA_SESSION_ID,-1)!=installSession)return;
+            int status=result.getIntExtra(PackageInstaller.EXTRA_STATUS,PackageInstaller.STATUS_FAILURE);
+            if(installing!=null){installing.dismiss();installing=null;}
+            busy=false;
+            if(status==PackageInstaller.STATUS_PENDING_USER_ACTION){
+                android.content.Intent confirm=result.getParcelableExtra(android.content.Intent.EXTRA_INTENT);
+                try{startActivity(confirm);}catch(RuntimeException e){appFailed(e);}
+                return;
+            }
+            installSession=-1;
+            if(status!=PackageInstaller.STATUS_SUCCESS && status!=PackageInstaller.STATUS_FAILURE_ABORTED)
+                appFailed(new IOException(status+" "+result.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)));
+        }
+    };
+    private void appFailed(Exception error){
+        android.util.Log.w("KuttiPlay","App update failed",error);
+        if(isFinishing() || isDestroyed())return;
+        new UpdateDialog(this).icon("!").heading("Appen blev ikke opdateret")
+            .message("Du kan stadig bruge den version, du har. Prøv igen senere.").positive("OK",null).open();
+    }
+    private void installApp(AppUpdate update){
+        if(!getPackageManager().canRequestPackageInstalls()){
+            new UpdateDialog(this).heading("Giv tilladelse først")
+                .message("Slå KuttiPlay til på næste skærm. Gå så tilbage, og vælg Opdater igen.")
+                .negative("Annuller",null).positive("Fortsæt",(d,i)->{
+                    try{startActivity(new android.content.Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        android.net.Uri.parse("package:"+getPackageName())));}
+                    catch(android.content.ActivityNotFoundException e){openSettings(android.provider.Settings.ACTION_SETTINGS);}
+                }).open();
+            return;
+        }
+        busy=true;
+        installing=new UpdateDialog(this).heading("Henter ny app").message("Det kan tage et par minutter …").loading().open();
+        new Thread(()->{
+            PackageInstaller installer=getPackageManager().getPackageInstaller();
+            int id=-1;
+            try{
+                for(PackageInstaller.SessionInfo old:installer.getMySessions())installer.abandonSession(old.getSessionId());
+                PackageInstaller.SessionParams params=new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+                params.setAppPackageName(getPackageName());
+                params.setSize(update.bytes);
+                id=installer.createSession(params);
+                try(PackageInstaller.Session session=installer.openSession(id)){
+                    try(OutputStream out=session.openWrite("KuttiPlay",0,update.bytes)){
+                        update.download(out);
+                        session.fsync(out);
+                    }
+                    installSession=id;
+                    int flags=android.app.PendingIntent.FLAG_UPDATE_CURRENT;
+                    if(android.os.Build.VERSION.SDK_INT>=31)flags|=android.app.PendingIntent.FLAG_MUTABLE;
+                    session.commit(android.app.PendingIntent.getBroadcast(this,id,
+                        new android.content.Intent(installAction()).setPackage(getPackageName()),flags).getIntentSender());
+                }
+            }catch(Exception error){
+                installSession=-1;
+                if(id>=0)try{installer.abandonSession(id);}catch(RuntimeException ignored){ }
+                runOnUiThread(()->{
+                    busy=false;
+                    if(installing!=null){installing.dismiss();installing=null;}
+                    appFailed(error);
+                });
+            }
+        }).start();
+    }
     private void checkUpdate() {
+        if (busy) return;
+        busy=true;
+        UpdateDialog loading=new UpdateDialog(this).heading("Tjekker for nyt")
+            .message("Ser efter en ny version af appen …").loading().open();
+        new Thread(()->{
+            AppUpdate found=null;
+            try{found=AppUpdate.check(version());}
+            catch(Exception e){android.util.Log.w("KuttiPlay","No app release found",e);}
+            AppUpdate update=found;
+            runOnUiThread(()->{
+                busy=false;
+                if(isFinishing() || isDestroyed())return;
+                loading.dismiss();
+                if(update==null){checkContent();return;}
+                new UpdateDialog(this).heading("Ny version af KuttiPlay")
+                    .message(Math.max(1,update.bytes/1048576)+" MB. Nye spil og menu følger med.\nDu beholder dine stjerner.")
+                    .negative("Senere",(d,i)->checkContent()).positive("Installér",(d,i)->installApp(update)).open();
+            });
+        }).start();
+    }
+    private void checkContent() {
         if (busy) return;
         if (store==null) { notice("Opdatering er ikke tilgængelig. Prøv at genstarte appen."); return; }
         busy=true;
@@ -308,5 +412,5 @@ public final class MainActivity extends Activity {
     @Override protected void onResume(){super.onResume();if(game!=null)game.onResume();}
     @Override protected void onStart(){super.onStart();connect.restore();}
     @Override protected void onStop(){releaseOK();connect.suspend();super.onStop();}
-    @Override protected void onDestroy(){connect.destroy();dispose();super.onDestroy();}
+    @Override protected void onDestroy(){unregisterReceiver(installResult);if(installing!=null)installing.dismiss();connect.destroy();dispose();super.onDestroy();}
 }

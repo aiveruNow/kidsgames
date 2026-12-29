@@ -26,6 +26,10 @@ On Linux with JDK 17+, Android platform 35 and build-tools 35.0.0, ImageMagick, 
 
 The host packer uses a checksum-pinned org.json jar. Set TV_JSON_JAR to an existing copy for offline builds. Local and GitHub builds are signed with android-tv/signing/kuttiplay.jks, so they can update each other. Do not replace or delete that file, or installed apps must be uninstalled first. The key is public in this repository, so a matching signature does not prove who built an APK. Set TV_DEBUG_STORE to sign with another keystore (password `android`). The script runs update tests before packaging android-tv/build/Kidsgames-TV.apk.
 
+## App updates
+
+Every push to main that raises versionCode in AndroidManifest.xml publishes the APK as release tv-<versionCode>. Opdater first checks the latest release. If it is newer, the app downloads it, checks its SHA-256 and hands it to Android, which asks for confirmation and checks the signing key. The first time, Android also asks for permission to install apps from KuttiPlay. Otherwise Opdater continues with content. After an app update the content starts from the copy in the new APK. Raise versionCode for every native change, otherwise it is not published.
+
 ## TV 0.8 — YouTube
 
 The optional videos array in tv/catalog.json takes a section label and a public YouTube channel ID. The TV requests the latest Atom feed on opening the launcher, shows up to 15 items and loads thumbnails from i.ytimg.com. Content is not pre-reviewed. Only IDs returned by the configured channel feed may launch the separate online WebView. No video files are distributed. Offline games remain available. 0.7 clients ignore the row. The embedded player page in android-tv/player is packaged with Android. Set the Google child-directed designation for the application (https://support.google.com/policies/answer/9664901). Check playback, pausing and Back on actual TV hardware before distribution.
