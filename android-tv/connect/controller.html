@@ -103,6 +103,13 @@ footer button{padding:7px 18px}
 .pad{width:min(40vw,56dvh)}
 }
 @media(max-height:350px){footer button{min-height:34px}.pad{width:49dvh}}
+#lost{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:#050b16ed;padding:16px;overflow:auto}
+#lost article{width:min(100%,410px);text-align:center}
+#lost h2{margin:0;font-size:clamp(22px,6vmin,30px)}
+#lost p{color:#c6d6e5;line-height:1.45;font-weight:500}
+#lost button{border-radius:18px;min-height:54px;width:100%;margin-top:12px;touch-action:manipulation}
+#retry{background:#61eed2;color:#08212a;font-weight:800}
+#lost small{display:block;color:#aabed2;margin-top:18px}
 </style>
 <main>
 <header><b>Kutti<span>Play</span></b><span id="status" role="status">Forbinder …</span></header>
@@ -127,8 +134,18 @@ footer button{padding:7px 18px}
 </div>
 <button id="action" data-key="ok">OK</button>
 </div>
-<footer><button data-key="back">← Tilbage</button><small id="hint">KuttiPlay Connect</small><button id="retry" hidden>Prøv igen</button></footer>
+<footer><button data-key="back">← Tilbage</button><small id="hint">KuttiPlay Connect</small></footer>
 </main>
+<section id="lost" hidden role="dialog" aria-modal="true" aria-labelledby="lostTitle">
+<article>
+<h2 id="lostTitle">Forbindelsen er afbrudt</h2>
+<p id="guide" role="status">Åbn KuttiPlay på TV’et, og brug samme Wi-Fi.</p>
+<button id="retry">Find mit TV igen</button>
+<button id="scan">Scan ny QR-kode</button>
+<input hidden id="photo" type="file" accept="image/*" capture="environment">
+<small>Vælg Connect på TV’et, og tag et billede af QR-koden. Billedet bliver på mobilen.</small>
+</article></section>
+<script>/* QR_DECODER */</script>
 <script>
 'use strict';
 const el=id=>document.getElementById(id);
@@ -208,11 +225,12 @@ function connect(){
  if(document.hidden)return;
  if(!token||!/^[-_a-zA-Z0-9]{24}$/.test(token)||attempts>=5){
   el('status').textContent='Scan en ny QR-kode på TV’et';
-  el('retry').hidden=false;
-  el('hint').hidden=true;
+  el('lost').hidden=false;
+  el('guide').textContent='Åbn KuttiPlay på samme Wi-Fi. Hvis TV’et er genstartet, skal du scanne en ny kode.';
   return;
  }
  el('status').textContent='Forbinder …';
+ if(!el('lost').hidden)el('guide').textContent='Leder efter dit sidst tilsluttede TV …';
  const ws=new WebSocket('ws://'+location.host+'/pad/'+token);
  socket=ws;
  lastSeen=Date.now();
@@ -231,6 +249,7 @@ function connect(){
   const [type,player,key,game]=e.data.split(' ');
   if(type==='ready'){
    attempts=0;
+   el('lost').hidden=true;
    token=key;
    try{sessionStorage.setItem('pad',key);history.replaceState(null,'','/')}catch{}
    el('status').textContent='●  Spiller '+player;
@@ -243,10 +262,56 @@ function connect(){
   clearInterval(pulse);
   document.body.classList.remove('online');
   el('status').textContent='Forbinder igen …';
-  timer=setTimeout(connect,Math.min(3000,500*++attempts));
+  socket=null;
+  if(++attempts>=2)el('lost').hidden=false;
+  timer=setTimeout(connect,Math.min(3000,500*attempts));
  };
 }
-el('retry').onclick=()=>{attempts=0;el('retry').hidden=true;el('hint').hidden=false;connect()};
+function findTV(){
+ suspend();
+ attempts=0;
+ connect();
+}
+el('retry').onclick=findTV;
+window.addEventListener('online',()=>{if(!document.body.classList.contains('online'))findTV()});
+el('scan').onclick=()=>{
+ suspend();
+ attempts=5;
+ el('photo').value='';
+ el('photo').click();
+};
+el('photo').onchange=async e=>{
+ const photo=e.target.files[0];
+ if(!photo)return;
+ const image=new Image(),src=URL.createObjectURL(photo);
+ el('guide').textContent='Læser QR-koden …';
+ try{
+  image.src=src;
+  await image.decode();
+  const canvas=document.createElement('canvas');
+  const scale=Math.min(1,1500/Math.max(image.naturalWidth,image.naturalHeight));
+  const w=canvas.width=Math.round(image.naturalWidth*scale);
+  const h=canvas.height=Math.round(image.naturalHeight*scale);
+  const ctx=canvas.getContext('2d');
+  ctx.drawImage(image,0,0,w,h);
+  const code=jsQR(ctx.getImageData(0,0,w,h).data,w,h,{inversionAttempts:'dontInvert'});
+  if(!code)throw Error();
+  const url=new URL(code.data);
+  if(url.protocol!=='http:'||url.hostname!==location.hostname||!url.port||
+     url.username||url.password||url.pathname!=='/'||url.search||!/^#[-_a-zA-Z0-9]{24}$/.test(url.hash)){
+   el('guide').textContent='Koden passer ikke til dette TV. Brug iPhones eller iPads Kamera direkte, hvis TV’et har skiftet adresse.';
+   return;
+  }
+  if(url.origin!==location.origin){location.replace(url.href);return}
+  token=url.hash.slice(1);
+  findTV();
+ }catch{
+  el('guide').textContent='Jeg kunne ikke læse koden. Gå tættere på, og få hele QR-koden med.';
+ }finally{
+  URL.revokeObjectURL(src);
+  e.target.value='';
+ }
+};
 for(const button of document.querySelectorAll('[data-key]')){
  let held=null;
  button.onpointerdown=e=>{
@@ -272,7 +337,7 @@ function suspend(){
  const old=socket;socket=null;old?.close();
  document.body.classList.remove('online');
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();else if(!socket)connect()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();else if(!socket){if(el('lost').hidden)attempts=0;connect()}});
 window.addEventListener('pagehide',suspend);
 window.addEventListener('pageshow',()=>{if(!socket)connect()});
 connect();

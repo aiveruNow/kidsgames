@@ -44,7 +44,10 @@ final class ConnectServer extends NanoWSD {
         return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
     ConnectServer(String host,String page,Listener listener){
-        super(host,0);
+        this(host,page,listener,0);
+    }
+    private ConnectServer(String host,String page,Listener listener,int port){
+        super(host,port);
         this.host=host;
         this.page=page;
         this.listener=listener;
@@ -54,6 +57,21 @@ final class ConnectServer extends NanoWSD {
                 else super.exec(handler);
             }
         });
+    }
+    synchronized boolean remembered(){
+        for(int i=0;i<4;i++)if(pads[i]!=null || until[i]>now())return true;
+        return false;
+    }
+    synchronized ConnectServer snapshot(){
+        if(!remembered())return null;
+        ConnectServer copy=new ConnectServer(host,page,listener,getListeningPort());
+        for(int i=0;i<4;i++){
+            copy.resume[i]=resume[i];
+            copy.until[i]=pads[i]==null?until[i]:now()+1800000;
+        }
+        copy.quiz=quiz;
+        copy.mode=mode;
+        return copy;
     }
     private String address(){return host+":"+getListeningPort();}
     synchronized String invite(){
@@ -85,7 +103,7 @@ final class ConnectServer extends NanoWSD {
                 response.addHeader("Cache-Control","no-store");
                 response.addHeader("Referrer-Policy","no-referrer");
                 response.addHeader("X-Frame-Options","DENY");
-                response.addHeader("Content-Security-Policy","default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src ws://"+address()+"; frame-ancestors 'none'");
+                response.addHeader("Content-Security-Policy","default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src ws://"+address()+"; frame-ancestors 'none'");
                 return response;
             }
             if(isWebsocketRequested(request) && ("http://"+address()).equals(headers.get("origin")) &&
@@ -141,7 +159,7 @@ final class ConnectServer extends NanoWSD {
             synchronized(ConnectServer.this){
                 if(index>=0&&pads[index]==this){
                     pads[index]=null;
-                    until[index]=now()+120000;
+                    until[index]=now()+1800000;
                     listener.input(ConnectServer.this,index+1,"release");
                 }
             }

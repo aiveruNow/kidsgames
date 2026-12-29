@@ -274,6 +274,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onPause(){if(game!=null)game.onPause();super.onPause();}
     @Override protected void onResume(){super.onResume();if(game!=null)game.onResume();}
-    @Override protected void onStop(){releaseOK();connect.stop();super.onStop();}
+    @Override protected void onStart(){super.onStart();connect.restore();}
+    @Override protected void onStop(){releaseOK();connect.suspend();super.onStop();}
     @Override protected void onDestroy(){connect.destroy();dispose();super.onDestroy();}
 }

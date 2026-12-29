@@ -12,5 +12,15 @@ titles = {g['id']:g['title'] for g in json.loads(Path('tv/catalog.json').read_te
 page = Path('android-tv/connect/controller.html').read_text()
 page = page.replace('/* TV_ART */', game_art).replace('<!-- JUNGLE -->', hero)
 page = page.replace('/* TITLES */{}', json.dumps(titles, ensure_ascii=False).replace('<', r'\u003c'))
-assert len(page.encode()) < 131072
+# Keep the decoder on the phone when the TV is offline.
+import hashlib, tarfile
+with open(sys.argv[2], 'rb') as archive:
+    if hashlib.sha256(archive.read()).hexdigest() != 'b5299b37917a1fe7a8cab9dd5cc6b8accf82663add80abe5bf7761a921cc6602':
+        raise ValueError('Invalid jsQR package')
+    archive.seek(0)
+    with tarfile.open(fileobj=archive, mode='r:gz') as package:
+        js=package.extractfile('package/dist/jsQR.js').read().decode()
+        license_text=package.extractfile('package/LICENSE').read().decode()
+page=page.replace('/* QR_DECODER */', '/*! jsQR 1.4.0 - '+license_text+' */\n'+js)
+assert len(page.encode()) < 524288
 Path(sys.argv[1]).write_text(page)

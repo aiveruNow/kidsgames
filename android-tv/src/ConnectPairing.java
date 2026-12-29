@@ -18,7 +18,7 @@ final class ConnectPairing implements ConnectServer.Listener {
     private final MainActivity owner;
     private final Handler ui=new Handler(Looper.getMainLooper());
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
-    private ConnectServer server;
+    private ConnectServer server, sleeping;
     private Dialog dialog;
     private String mode="menu";
     private int generation;
@@ -48,6 +48,27 @@ final class ConnectPairing implements ConnectServer.Listener {
         }
         throw new java.io.IOException("No private IPv4");
     }
+    void suspend(){
+        ConnectServer saved=server==null?null:server.snapshot();
+        stop();
+        sleeping=saved;
+    }
+    void restore(){
+        ConnectServer saved=sleeping;
+        sleeping=null;
+        if(saved==null || !saved.remembered())return;
+        int ticket=++generation;
+        worker.execute(()->{
+            try{
+                if(!localAddress().equals(saved.getHostname()))return;
+                saved.start(12000,true);
+                ui.post(()->{
+                    if(ticket!=generation || owner.isDestroyed())new Thread(saved::stop).start();
+                    else server=saved;
+                });
+            }catch(Exception e){saved.stop();}
+        });
+    }
     void show(){
         if(dialog!=null)return;
         int ticket=++generation;
@@ -56,7 +77,7 @@ final class ConnectPairing implements ConnectServer.Listener {
             ConnectServer current=existing;
             try{
                 if(current==null){
-                    String page=new String(ContentStore.read(owner.getAssets().open("controller.html"),131072),UTF_8);
+                    String page=new String(ContentStore.read(owner.getAssets().open("controller.html"),524288),UTF_8);
                     current=new ConnectServer(localAddress(),page,this);
                     current.start(12000,true);
                 }
@@ -126,7 +147,7 @@ final class ConnectPairing implements ConnectServer.Listener {
         TextView cancel=button("Tilbage",unit);
         cancel.setOnClickListener(v->d.dismiss());
         actions.addView(cancel);
-        if(server.count()>0){
+        if(server.remembered()){
             TextView stop=button("Afbryd alle",unit);
             stop.setOnClickListener(v->{stop();toast("Forbindelser afbrudt");});
             actions.addView(stop);
@@ -137,7 +158,7 @@ final class ConnectPairing implements ConnectServer.Listener {
             dialog=null;
             if(server!=null){
                 server.cancelInvite();
-                if(server.count()==0)stop();
+                if(!server.remembered())stop();
             }
         });
         d.show();
@@ -172,6 +193,7 @@ final class ConnectPairing implements ConnectServer.Listener {
         });
     }
     void stop(){
+        sleeping=null;
         generation++;
         ConnectServer old=server;
         server=null;
