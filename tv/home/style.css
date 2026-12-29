@@ -28,8 +28,14 @@ p{font-size:1.72vw;line-height:1.36;margin:0 0 1.8vw;color:#f5f7fb;max-width:34v
 #play:active{background:#66efd2}
 section{position:relative;margin:0 5.6vw 2.15vw}
 h2{font-size:2.04vw;line-height:2.5vw;letter-spacing:-.045vw;margin:0 0 1.12vw}
-nav.royal{grid-template-columns:repeat(4,minmax(0,1fr))}
-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1.18vw}
+#rows section{--gap:1.7vw;margin-bottom:3vw}
+#rows nav{display:block;overflow:hidden;padding:1.26vw;margin:-1.26vw}
+.track{display:flex;gap:var(--gap);transition:transform .25s cubic-bezier(.2,.8,.25,1)}
+.track .tile{flex:0 0 calc((100% - 3 * var(--gap)) / 4)}
+.track .cover{height:auto;aspect-ratio:16/9}
+.more-left::before,.more-right::after{content:"";position:absolute;top:9vw;width:.85vw;height:.85vw;border:solid #a6f1db;border-width:0 .24vw .24vw 0}
+.more-left::before{left:-3.1vw;transform:rotate(135deg)}
+.more-right::after{right:-3.1vw;transform:rotate(-45deg)}
 .tile{display:block;text-align:left;min-width:0;transition:transform .18s ease-out}
 .cover{height:9.55vw;display:block;position:relative;overflow:hidden;border-radius:.68vw;background:var(--base)}
 .cover svg,.cover canvas{width:100%;height:100%;position:absolute;inset:0}
@@ -56,8 +62,6 @@ aside{background:#13202f;width:37vw;text-align:center;border-radius:1.25vw;overf
 .cover.fallback{display:grid;place-items:center;background:linear-gradient(145deg,#187f84,#15325e);font-size:4vw}
 .tile .caption{overflow:hidden;text-overflow:ellipsis}
 #message{position:absolute;bottom:6vh;left:6vw}
-nav.six{grid-template-columns:repeat(6,minmax(0,1fr))}
-nav.six .caption{font-size:1.32vw}
 .video-cover{background:linear-gradient(145deg,#ff8563,#ed3653 55%,#a01568)}
 .video-list{position:absolute;inset:0;z-index:10;background:radial-gradient(ellipse 42% 38% at 72% 21%,#c79460 0%,#1b666b 34%,#080e17 96%);padding:11.5vw 5.6vw 0;overflow:hidden}
 .video-sky{position:absolute;inset:2.5vw 0 auto;width:100%;mask-image:linear-gradient(black 42%,transparent 90%);-webkit-mask-image:linear-gradient(black 42%,transparent 90%)}

@@ -43,9 +43,10 @@ function addRow(label,items){
  const section=document.createElement('section'), heading=document.createElement('h2'), nav=document.createElement('nav');
  heading.textContent=label;
  nav.setAttribute('aria-label',label);
- if(items.length===6)nav.className='six';
- if(items.length<=4)nav.className='royal';
- const line=[];
+ const track=document.createElement('div');
+ track.className='track';
+ nav.append(track);
+ const line={ids:[],offset:0,track,section};
  rows.push(line);
  for(const item of items){
    const btn=document.createElement('button'),caption=document.createElement('span');
@@ -54,9 +55,24 @@ function addRow(label,items){
    const id=buttons.length;
    if(item.id)btn.dataset.game=item.id;
    btn.onclick=()=>{index=id;if(item.video)videoList.open(item.video);else if(item.id)play(item.id);else openCategory(item.preview,item.title)};
-   nav.append(btn);buttons.push(btn);line.push(id);
+   track.append(btn);buttons.push(btn);line.ids.push(id);
  }
  section.append(heading,nav);$('rows').append(section);
+ showWindow(line,0);
+}
+
+const visibleCards=4;
+function showWindow(line,position){
+ const start=Math.min(position,Math.max(line.offset,position-visibleCards+1));
+ line.offset=start;
+ line.section.classList.toggle('more-left',start>0);
+ line.section.classList.toggle('more-right',start+visibleCards<line.ids.length);
+ line.track.style.transform='translateX(calc('+(-start*100/visibleCards)+'% - '+start+' * var(--gap) / '+visibleCards+'))';
+ column=position-start;
+}
+function at(row){
+ const {ids,offset}=rows[row];
+ return ids[Math.min(offset+column,ids.length-1)];
 }
 
 function render(catalog){
@@ -78,16 +94,16 @@ function render(catalog){
    groups.get(game.section).push(game);
  }
  for(const [label,games] of groups){
-   for(let i=0;i<games.length;i+=5)addRow(label,games.slice(i,i+5));
+   addRow(label,games);
  }
  const videos=params.get('videos')==='1'?(catalog.videos||[]).map(video=>({video,title:video.section})):[];
  let preview=0;
  for(const group of catalog.previews){
    const items=group.titles.map(title=>({title,preview:preview++%art.length}));
    if(group.section==='Gå på opdagelse')items.unshift(...videos.splice(0));
-   for(let i=0;i<items.length;i+=6)addRow(group.section,items.slice(i,i+6));
+   if(items.length)addRow(group.section,items);
  }
- for(let i=0;i<videos.length;i+=5)addRow('Videoer',videos.slice(i,i+5));
+ if(videos.length)addRow('Videoer',videos);
  bindNavigation();
  const last=params.get('last');
  select(Math.max(0,buttons.findIndex(b=>b.dataset.game===last)));
@@ -96,9 +112,10 @@ function render(catalog){
 function bindNavigation(){
 buttons.forEach((btn,i)=>btn.onfocus=()=>{
  index=i;
- const row=rows.findIndex(line=>line.includes(i));
- if(row>=0)column=rows[row].indexOf(i);
- $('stage').style.transform='translateY('+ (row<1?0:-26.6-17.92*(row-1))+'vw)';
+ const row=rows.findIndex(line=>line.ids.includes(i));
+ if(row>=0)showWindow(rows[row],rows[row].ids.indexOf(i));
+ const shift=row>0?rows[row-1].section.offsetTop-innerWidth*.095:0;
+ $('stage').style.transform='translateY('+(-shift)+'px)';
  document.querySelector('header').classList.toggle('scrolled',row>0);
 
 });
@@ -114,13 +131,13 @@ document.addEventListener('keydown',e=>{
  }
  if(!$('shade').hidden)return;
  if(index===1){if(k==='ArrowDown'||k==='ArrowLeft')select(0);return}
- if(index===0){if(k==='ArrowUp'||k==='ArrowRight')select(1);if(k==='ArrowDown')select(rows[0]?.[column]??0);return}
- const row=rows.findIndex(line=>line.includes(index));
- const at=r=>rows[r][Math.min(column,rows[r].length-1)];
+ if(index===0){if(k==='ArrowUp'||k==='ArrowRight')select(1);if(k==='ArrowDown')select(rows.length?at(0):0);return}
+ const row=rows.findIndex(line=>line.ids.includes(index));
+ const position=rows[row].ids.indexOf(index);
  if(k==='ArrowUp')select(row===0?0:at(row-1));
  if(k==='ArrowDown' && rows[row+1])select(at(row+1));
- if(k==='ArrowLeft' && column>0)select(index-1);
- if(k==='ArrowRight' && column<rows[row].length-1)select(index+1);
+ if(k==='ArrowLeft' && position>0)select(index-1);
+ if(k==='ArrowRight' && position<rows[row].ids.length-1)select(index+1);
 });
 
 }
