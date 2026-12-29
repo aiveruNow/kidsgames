@@ -94,7 +94,9 @@ look equally important) and exit (shows Tilbage). Images are PNG or WebP data UR
 string, so secrets stay private. `KuttiController.press(key, player)` gets
 `p<round>:<n>`, where n is 0 to 3 for choices and 90 or 91 for buttons. Navigate
 to `/connect` to open pairing. Older apps lack `players`, so check for it.
-Commit the regenerated remote/ files when android-tv/connect changes.
+Commit the regenerated remote/ files, version.txt included, when android-tv/connect
+changes. An open HTTPS page compares its build with version.txt before it connects
+and reloads itself when it is outdated.
 
 ## Sensors
 

@@ -1,5 +1,5 @@
 """Generate the Pages controller from the exact assets packed for Android."""
-import pathlib, shutil, sys
+import hashlib, pathlib, shutil, sys
 Path=pathlib.Path
 assets=Path(sys.argv[1])
 dest=Path("remote")
@@ -24,4 +24,7 @@ for old,new in [
 ]:
     assert old in page,old
     page=page.replace(old,new)
-(dest/'index.html').write_text(page)
+build=hashlib.sha256(page.encode()).hexdigest()[:12]
+assert page.count('PAGE_BUILD')==1
+(dest/'index.html').write_text(page.replace('PAGE_BUILD',build))
+(dest/'version.txt').write_text(build+'\n')

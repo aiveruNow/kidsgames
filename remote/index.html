@@ -10629,6 +10629,26 @@ const Connect17=(()=>{
 })();
 
 'use strict';
+// A tab can stay open for weeks. Load the newest page before connecting, or new games only show arrows.
+const pageBuild='afc6e534be19';
+let buildChecked=-1e9;
+async function outdated(code,saved){
+ if(performance.now()-buildChecked<15000)return false;
+ buildChecked=performance.now();
+ const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),1500);
+ try{
+  const r=await fetch('./version.txt',{cache:'no-store',signal:abort.signal});
+  const latest=r.ok?(await r.text()).trim():'';
+  if(!/^[0-9a-f]{12}$/.test(latest)||latest===pageBuild||sessionStorage.getItem('kp.build')===latest)return false;
+  if(code!==saved){
+   if(code===window.kpSession)return false; // The pairing only lives in this tab.
+   history.replaceState(null,'',location.pathname+'#'+code);
+  }
+  sessionStorage.setItem('kp.build',latest);
+  location.reload();
+  return true;
+ }catch{return false}finally{clearTimeout(timer)}
+}
 function connectRTC(code){
  const {call,random,peer,delay,local}=Connect17;
  let pc,dc,closed=false,buffer='',timer;
@@ -10645,6 +10665,7 @@ function connectRTC(code){
  async function connect(){
   let saved='';
   try{saved=localStorage.getItem(storageKey)}catch{}
+  if(await outdated(code,saved)||closed)return;
   if(code!==saved&&code!==window.kpSession){
    const fresh=random();
    let slot=await call('claim',fresh,{code});
