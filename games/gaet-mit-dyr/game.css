@@ -8,13 +8,12 @@ h1,h2,p{margin:0}
 h1{font-size:5.4vh;letter-spacing:-.03em}h1 span{color:#ffda55}
 #show{width:42vh;height:42vh;border-radius:7vh;display:grid;place-items:center;background:#ffffff1c;box-shadow:0 1.4vh #0003;font-size:22vh;line-height:1;}
 #show.who{background:#fffdf4;box-shadow:0 0 0 1.4vh var(--who),0 2.6vh #0003;color:var(--who);font-weight:900;margin-bottom:1.4vh}
+#show.word{font-size:15vh;letter-spacing:-.04em;animation:pop .45s ease-out}
 #show img{width:78%;height:78%;object-fit:contain}
 #show.reveal{background:#fffdf4;animation:pop .5s ease-out}
 #show svg{width:74%;height:74%}
 h2{font-size:5.6vh;line-height:1.12;text-wrap:balance}
 p{font-size:3.5vh;line-height:1.3;color:#d3f6e6;max-width:26em;text-wrap:balance}
-#time{width:42vh;height:2.2vh;border-radius:2vh;background:#0004;overflow:hidden}
-#time i{display:block;height:100%;border-radius:inherit;background:#ffda55;transition:width .25s linear}
 #buttons{display:flex;gap:2vh}
 #buttons:empty{display:none}
 button{font:inherit;color:inherit;border:0;border-radius:9vh;padding:1.7vh 4vh;background:#ffffff26;outline:none}

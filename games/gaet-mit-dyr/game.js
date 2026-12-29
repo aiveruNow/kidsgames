@@ -1,9 +1,9 @@
 'use strict';
-// Gæt mit dyr: én spiller mimer et hemmeligt dyr, de andre gætter på deres egne telefoner.
+// Gæt mit dyr: én spiller har et hemmeligt dyr. De andre skiftes til at stille ja/nej-spørgsmål højt, gætte eller melde pas.
 // TV'et styrer spillet. Hver telefon får kun sin egen skærm gennem KuttiRemote.players.
 (()=>{
 const $=id=>document.getElementById(id);
-const GOAL=10,GUESS_SECONDS=60,TRIES=2,WAIT=3000,REVEAL=5000,ABSENT=15000;
+const GOAL=10,ANSWER=1900,REVEAL=5500,ABSENT=15000;
 const colors=[
  {name:'Rød',c:'#e5434f',d:'#9c1c30',ink:'#ffffff'},{name:'Blå',c:'#2f86e8',d:'#124f9c',ink:'#ffffff'},
  {name:'Gul',c:'#ffd23f',d:'#b88208',ink:'#33260a'},{name:'Grøn',c:'#4cc66f',d:'#1b7a3c',ink:'#0a2c16'}];
@@ -13,6 +13,9 @@ const animals=[['🐘','en elefant'],['🦒','en giraf'],['🦁','en løve'],['�
  ['🐟','en fisk'],['🦈','en haj'],['🦀','en krabbe'],['🦋','en sommerfugl'],['🐝','en bi'],['🐻','en bjørn'],['🦉','en ugle'],['🐁','en mus']];
 const remote=window.KuttiRemote,ready=typeof remote?.players==='function';
 const {tone}=KidsSynth.create(()=>false);
+// Inspiration for the player who asks.
+const hints=['Er det et pattedyr?','Har det en hale?','Kan det flyve?','Bor det i vand?','Er det større end en hund?','Har det pels?','Spiser det kød?','Kan man have det derhjemme?','Lægger det æg?','Har det fire ben?','Bor det i Afrika?','Kan det hoppe?'];
+let hint=0;
 const later=ms=>new Promise(done=>setTimeout(done,ms));
 
 const canvas=document.createElement('canvas');canvas.width=canvas.height=320;
@@ -39,19 +42,18 @@ function shuffle(list){
  return a;
 }
 
-const players=colors.map((color,i)=>({n:i+1,color,joined:false,score:0,tries:0,wrong:[],wait:false,gain:0}));
+const players=colors.map((color,i)=>({n:i+1,color,joined:false,score:0,passed:false,gain:0}));
 const joined=()=>players.filter(p=>p.joined);
-let phase='lobby',actor=null,animal=null,options=[],deck=[],deadline=0,online=new Set(),missing=0,solver=null,ticket=0;
+let phase='lobby',actor=null,animal=null,deck=[],asker=null,asked=0,said='',online=new Set(),missing=0,solver=null,ticket=0;
 
 function draw(){
  if(!deck.length)deck=shuffle(deckAll).filter(a=>a!==animal);
  animal=deck.pop();
- options=shuffle([animal,...shuffle(deckAll.filter(a=>a!==animal)).slice(0,3)]);
 }
 function chime(notes,type='triangle'){notes.forEach((f,i)=>tone(f,.2,type,.13,i*.11))}
 
 function join(p){
- p.joined=true;p.score=0;p.tries=0;p.wrong=[];
+ p.joined=true;p.score=0;p.passed=false;
  chime([440+p.n*90,660+p.n*90]);
 }
 function start(){
@@ -65,18 +67,42 @@ function turn(){
  const list=joined();
  // The next seat after the current one that belongs to a player.
  actor=list.find(p=>actor&&p.n>actor.n)||list[0];
- for(const p of players){p.tries=0;p.wrong=[];p.wait=false;p.gain=0}
- solver=null;missing=0;
+ for(const p of players){p.passed=false;p.gain=0}
+ solver=asker=null;asked=0;said='';hint=Math.floor(Math.random()*hints.length);missing=0;
  draw();
  phase='ready';
  chime([523,659]);
  update();
 }
-function begin(){
- phase='guess';
- deadline=Date.now()+GUESS_SECONDS*1000;
- chime([659,784,988]);
+// The next player who has not passed, starting after the last one who asked.
+function nextAsker(){
+ const list=joined().filter(p=>p!==actor&&!p.passed),from=(asker||actor).n;
+ asker=list.find(p=>p.n>from)||list[0]||null;
+ missing=0;said='';hint++;
+ if(!asker){finish(null);return}
+ phase='ask';
  update();
+}
+function begin(){
+ chime([659,784,988]);
+ nextAsker();
+}
+async function answer(yes){
+ const mine=++ticket;
+ said=yes?'Ja':'Nej';
+ if(phase==='guess'&&yes){finish(asker);return}
+ if(phase==='ask')asked++;
+ phase='said';
+ yes?chime([523,784]):chime([330,262],'sine');
+ update();
+ await later(ANSWER);
+ if(mine===ticket)nextAsker();
+}
+function pass(p){
+ ticket++;
+ p.passed=true;
+ tone(260,.25,'sine',.1);
+ nextAsker();
 }
 async function finish(p){
  phase='reveal';solver=p;
@@ -94,21 +120,6 @@ async function finish(p){
   update();
  }else turn();
 }
-function guess(p,i){
- if(p===actor||p.wait||p.tries>=TRIES||p.wrong.includes(i)||!options[i])return;
- if(options[i]===animal){finish(p);return}
- p.tries++;p.wrong.push(i);
- tone(200,.25,'sawtooth',.06);
- const left=joined().filter(q=>q!==actor&&online.has(q.n)&&q.tries<TRIES);
- if(!left.length){finish(null);return}
- if(p.tries<TRIES){
-  p.wait=true;
-  const mine=ticket;
-  setTimeout(()=>{if(mine===ticket){p.wait=false;update()}},WAIT);
- }
- update();
-}
-
 // What each phone shows. Only the actor's screen contains the secret.
 function screen(p){
  if(!p.joined)return {title:'Du er '+p.color.name.toLowerCase(),text:'Vil du være med i Gæt mit dyr?',buttons:['Jeg er med!'],exit:phase==='lobby'};
@@ -117,13 +128,23 @@ function screen(p){
   :{title:'Du er med!',text:'Tryk, når alle er klar.',buttons:['Start spillet'],exit:true};
  const who=actor.color.name;
  if(phase==='ready')return p===actor
-  ?{title:'Du er '+animal[1],text:'Hemmeligt! Vis det uden at sige navnet.',image:picture(animal[0]),alt:animal[1],buttons:['Jeg er klar','Et andet dyr']}
-  :{title:'Kig på '+who.toLowerCase()+'!',text:who+' skal lege et dyr om lidt.'};
- if(phase==='guess'){
-  if(p===actor)return {title:'Vis '+animal[1],text:'Brug kroppen og lyde, men sig ikke navnet.',image:picture(animal[0]),alt:animal[1]};
-  if(p.tries>=TRIES)return {title:'Ikke denne gang',text:'Se, om en af de andre gætter det.'};
-  if(p.wait)return {title:'Næsten!',text:'Kig igen. Du får et forsøg til om lidt.'};
-  return {title:'Hvilket dyr er det?',text:p.tries?'Sidste forsøg':'',choices:options.map((o,i)=>({image:picture(o[0]),label:o[1],off:p.wrong.includes(i)}))};
+  ?{title:'Du tænker på '+animal[1],text:'Hemmeligt! Sig det ikke til nogen.',image:picture(animal[0]),alt:animal[1],buttons:['Jeg er klar','Et andet dyr']}
+  :{title:who+' tænker på et dyr',text:'Find på et godt spørgsmål.'};
+ if(['ask','guess','said'].includes(phase)){
+  const name=asker.color.name;
+  if(p===actor){
+   const mine={image:picture(animal[0]),alt:animal[1]};
+   if(phase==='ask')return {...mine,title:name+' spørger',text:'Passer det på '+animal[1]+'?',buttons:['Ja','Nej'],even:true};
+   if(phase==='guess')return {...mine,title:'Gættede '+name.toLowerCase()+' rigtigt?',text:'Det er '+animal[1]+'.',buttons:['Ja, rigtigt!','Nej'],even:true};
+   return {...mine,title:said+'!',text:'Næste spørgsmål kommer nu.'};
+  }
+  if(p===asker){
+   if(phase==='ask')return {title:'Stil et spørgsmål',text:'For eksempel: '+hints[hint%hints.length],buttons:['Jeg vil gætte','Pas']};
+   if(phase==='guess')return {title:'Sig dit gæt højt!',text:who+' svarer på sin telefon.'};
+   return {title:said+'!',text:''};
+  }
+  if(p.passed)return {title:'Du har meldt pas',text:'Svaret kommer, når runden er slut.'};
+  return {title:phase==='said'?said+'!':phase==='guess'?name+' gætter':name+' spørger',text:'Lyt godt efter. Det bliver snart din tur.'};
  }
  if(phase==='reveal')return {title:p.gain?'+'+p.gain+' point!':'Det var '+animal[1],text:p.gain?'Det var '+animal[1]+'.':'',image:picture(animal[0]),alt:animal[1]};
  const best=Math.max(...joined().map(q=>q.score));
@@ -163,8 +184,8 @@ function board(){
   const v=vines[i];
   v.hidden=!p.joined&&phase!=='lobby';
   v.style.display=v.hidden?'none':'';
-  v.classList.toggle('off',!p.joined);
-  v.classList.toggle('turn',p===actor&&['ready','guess'].includes(phase));
+  v.classList.toggle('off',!p.joined||p.passed&&phase!=='lobby'&&phase!=='win');
+  v.classList.toggle('turn',p===(phase==='ready'?actor:['ask','guess','said'].includes(phase)?asker:null));
   v.classList.toggle('winner',phase==='win'&&p.joined&&p.score===best);
   v.style.setProperty('--up',Math.min(1,p.score/GOAL));
   v.querySelector('b').textContent=p.joined?(phase==='lobby'?'Klar!':p.score):online.has(p.n)?'Er du med?':'–';
@@ -187,10 +208,10 @@ function buttons(list){
 const link=['Tilslut telefon',()=>{location.href='/connect'}];
 function stage(){
  const show=$('show'),who=actor?.color;
- const acting=phase==='ready'||phase==='guess';
+ const acting=['ready','ask','guess','said'].includes(phase),lead=phase==='ready'?who:asker?.color;
  show.className=phase==='reveal'?'reveal':acting?'who':'';
- show.style.setProperty('--who',acting?who.c:'');
- $('time').hidden=phase!=='guess';
+ show.style.setProperty('--who',acting?lead.c:'');
+ show.classList.toggle('word',phase==='said');
  let title,text,art,list=[];
  if(!ready){
   title='Hent den nye app først';text='Gå til forsiden, åbn tandhjulet, og vælg Opdater. Vælg så Installér.';art='📺';
@@ -202,12 +223,16 @@ function stage(){
   if(n>=2)list.push(['Start',start]);
   if(online.size<4)list.push(link);
  }else if(phase==='ready'){
-  art=monkey(who.c,who.d);title=who.name+' har fået et hemmeligt dyr';text='Alle andre: kig godt efter!';list=[['Spring over',turn]];
- }else if(phase==='guess'){
-  art='?';title='Hvilket dyr er '+who.name.toLowerCase()+'?';text='Gæt på jeres telefoner!';list=[['Spring over',turn]];
+  art=monkey(who.c,who.d);title=who.name+' tænker på et dyr';text='Hvad mon det er?';list=[['Spring over',turn]];
+ }else if(acting){
+  const name=lead.name,count=asked===1?'1 spørgsmål':asked+' spørgsmål';
+  list=[['Vis svaret',()=>finish(null)]];
+  if(phase==='ask'){art='?';title=name+' stiller et spørgsmål';text=asked?who.name+' svarer ja eller nej. '+count+' indtil nu.':who.name+' svarer ja eller nej.'}
+  else if(phase==='guess'){art='!';title=name+' gætter!';text='Sig det højt. Er det rigtigt, '+who.name.toLowerCase()+'?'}
+  else{art=said;title=said+'!';text=count}
  }else if(phase==='reveal'){
   art=picture(animal[0]);title='Det var '+animal[1]+'!';
-  text=solver?solver.color.name+' gættede det. '+who.name+' var god til at vise det!':'Den var svær. Vi prøver et nyt dyr.';
+  text=solver?solver.color.name+' gættede det efter '+(asked===1?'1 spørgsmål':asked+' spørgsmål')+'.':'Ingen gættede det denne gang.';
  }else{
   const best=Math.max(...joined().map(p=>p.score)),top=joined().filter(p=>p.score===best);
   art='🏆';title=top.map(p=>p.color.name).join(' og ')+' vandt!';text='Bananen er hjemme.';list=[['Spil igen',start]];
@@ -236,7 +261,11 @@ window.KuttiController={press(key,n){
  if(!p.joined){if(i===90)join(p)}
  else if((phase==='lobby'||phase==='win')&&i===90){start();return}
  else if(phase==='ready'&&p===actor){if(i===90){begin();return}if(i===91)draw()}
- else if(phase==='guess'&&i<4){guess(p,i);return}
+ else if(p===actor&&(phase==='ask'||phase==='guess')){if(i===90||i===91)answer(i===90);return}
+ else if(p===asker&&phase==='ask'){
+  if(i===91){pass(p);return}
+  if(i===90){phase='guess';chime([659,880])}
+ }
  update();
 }};
 
@@ -247,14 +276,11 @@ function tick(){
  before=now;
  const list=remote.connected(),next=new Set(list?list.split(',').map(Number):[]);
  if([...next].join()!==[...online].join()){online=next;update()}
- if(phase==='ready'){
-  missing=online.has(actor.n)?0:missing+step;
-  if(missing>ABSENT)turn();
- }
- if(phase==='guess'){
-  const left=deadline-now;
-  $('time').firstChild.style.width=Math.max(0,left/GUESS_SECONDS/10)+'%';
-  if(left<=0)finish(null);
+ // Nobody should wait for a player who has left.
+ if(['ready','ask','guess'].includes(phase)){
+  const gone=!online.has(actor.n)?actor:phase!=='ready'&&!online.has(asker.n)?asker:null;
+  missing=gone?missing+step:0;
+  if(missing>ABSENT)gone===asker?pass(asker):phase==='ready'?turn():finish(null);
  }
 }
 setInterval(tick,250);
