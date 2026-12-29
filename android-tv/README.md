@@ -32,4 +32,4 @@ The optional videos array in tv/catalog.json takes a section label and a public 
 
 ## TV 0.9 — KuttiPlay
 
-The launcher icon and banner are built from the inline brand vector in tv/home/index.html using Python 3, librsvg-2 and ImageMagick. The Android package name, WebView origin and GitHub repository remain stable for in-place upgrades. Keep using the original signing key. The startup animation plays on a fresh activity, respects reduced motion and can be skipped with OK. It is not a splash delay or a video download.
+The launcher icon and banner are built from the inline brand vector in tv/home/index.html using Python 3, librsvg-2 and ImageMagick. The Android package name, WebView origin and GitHub repository remain stable for in-place upgrades. Keep using the original signing key. The startup animation plays on a fresh activity, respects reduced motion and can be skipped with OK. The silent 720p60 H.264 clip is packaged as a base64 mp4 field in tv/home/intro.json for compatibility with the 0.9 asset loader and plays locally.

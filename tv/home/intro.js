@@ -1,53 +1,30 @@
 'use strict';
-// A fresh activity requests the ident once. Older shells only supply "last".
+// Local H.264 playback. The 0.9 content store transports media as JSON.
 (()=>{
  const query=new URLSearchParams(location.search);
  if(query.get('intro')==='0'||query.get('last')||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
- const header=document.querySelector('header .brand');
- const root=document.querySelector('main');
- const intro=document.createElement('div');
- intro.className='intro';
- intro.setAttribute('aria-hidden','true');
- // Move three static HTML layers. Animating individual SVG paths forces
- // repeated vector painting on some TV WebViews.
- const logo=document.createElement('div');
- logo.className='brand';
- for(const [name,x,width] of [['bird',0,166],['kutti',176,320],['play',498,262]]){
-   const layer=document.createElement('div');
-   layer.className='logo-'+name;
-   layer.style.left=(100*x/760)+'%';
-   layer.style.width=(100*width/760)+'%';
-   const svg=header.firstElementChild.cloneNode(true);
-   svg.setAttribute('viewBox',x+' 0 '+width+' 166');
-   svg.style.overflow='hidden';
-   layer.append(svg);
-   logo.append(layer);
- }
- intro.append(logo);
- root.append(intro);
- header.style.visibility='hidden';
- let timer;
- function start(){
-   if(!intro.isConnected)return;
-   const origin=header.getBoundingClientRect(),frame=root.getBoundingClientRect();
-   const dx=origin.left-frame.left+origin.width/2-frame.width/2;
-   const dy=origin.top-frame.top+origin.height/2-frame.height/2;
-   intro.style.setProperty('--dock','translate('+dx+'px,'+dy+'px) scale('+(origin.width/(frame.width*.55))+')');
-   intro.classList.add('running');
-   clearTimeout(timer);
-   timer=setTimeout(finish,2300);
- }
- function ready(){
-   requestAnimationFrame(()=>requestAnimationFrame(start));
- }
- window.addEventListener('kutti-menu-ready',ready,{once:true});
+ const video=document.createElement('video');
+ video.className='intro';
+ video.muted=true;
+ video.playsInline=true;
+ video.disablePictureInPicture=true;
+ video.setAttribute('aria-hidden','true');
+ document.querySelector('main').append(video);
+ const request=new AbortController();
+ let url,finished=false;
+ let timer=setTimeout(finish,4200);
  function finish(){
+   if(finished)return;
+   finished=true;
    clearTimeout(timer);
-   window.removeEventListener('kutti-menu-ready',ready);
-   header.style.visibility='';
-   intro.remove();
+   request.abort();
    window.removeEventListener('keydown',skip,true);
    window.skipKuttiIntro=null;
+   video.pause();
+   video.remove();
+   video.removeAttribute('src');
+   video.load();
+   if(url)URL.revokeObjectURL(url);
  }
  function skip(e){
    if(!['Enter','Select',' ','Escape','Backspace','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))return;
@@ -57,7 +34,26 @@
  }
  window.skipKuttiIntro=()=>{finish();return true};
  window.addEventListener('keydown',skip,true);
- intro.onclick=finish;
- intro.addEventListener('animationend',e=>{if(e.animationName==='dockLogo')finish()});
- timer=setTimeout(finish,3200);
+ video.onclick=finish;
+ video.onended=finish;
+ video.onerror=finish;
+ video.onplaying=()=>{
+   clearTimeout(timer);
+   timer=setTimeout(finish,3500);
+ };
+ async function start(){
+   try{
+     const response=await fetch('intro.json',{signal:request.signal});
+     if(!response.ok)throw Error('Missing intro');
+     const {mp4}=await response.json();
+     if(finished)return;
+     const raw=atob(mp4);
+     const bytes=new Uint8Array(raw.length);
+     for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+     url=URL.createObjectURL(new Blob([bytes],{type:'video/mp4'}));
+     video.src=url;
+     await video.play();
+   }catch{finish()}
+ }
+ start();
 })();

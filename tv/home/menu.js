@@ -202,4 +202,4 @@ document.addEventListener('keydown',e=>{
 fetch('../catalog.json',{cache:'no-store'}).then(response=>response.json()).then(render).catch(()=>{
  $('message').textContent='Kunne ikke åbne spiloversigten. Prøv Opdater.';
  $('update').focus();
-}).finally(()=>window.dispatchEvent(new Event('kutti-menu-ready')));
+});
