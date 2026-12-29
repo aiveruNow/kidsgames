@@ -14,7 +14,7 @@ window.kuttiSpeech=(()=>{
  </style>
  <output aria-live="polite"></output>
  <button id="speak" aria-pressed="false"><svg width="24" height="30" viewBox="0 0 24 30" aria-hidden="true"><rect x="7" y="1" width="10" height="17" rx="5" fill="currentColor"/><path d="M3 13a9 9 0 0 0 18 0m-9 9v6m-5 0h10" stroke="currentColor" fill="none" stroke-width="2.5" stroke-linecap="round"/></svg><span></span></button>
- <select aria-label="Tamilsk variant"><option value="ta-IN">Tamilsk · Indien</option><option value="ta-LK">Tamilsk · Sri Lanka</option></select>
+ <select aria-label="Tamilsk variant"><option value="ta-IN">Tamilsk · Indien</option><option value="ta-LK">Tamilsk · Sri Lanka</option><option value="da-DK">Dansk · test</option></select>
  <small>Din browser kan sende lyd til sin taletjeneste. KuttiPlay gemmer ingen optagelse.</small>`;
  document.querySelector('.controls').before(box);
  const button=box.querySelector('button'),label=button.querySelector('span'),lang=box.querySelector('select'),out=box.querySelector('output');
@@ -25,8 +25,11 @@ window.kuttiSpeech=(()=>{
  const micHelp=browser?'Indstillinger → Apps → '+browser+' → Mikrofon. Genindlæs siden.'
   :ios?'Tjek mikrofonadgang for den åbne browser og for dette websted.':'Tjek mikrofonadgang i browseren og på enheden.';
  let active,round,timer,checking,granted=false;
+ const test=()=>lang.value==='da-DK';
+ const readyText=()=>test()?'Sig “hej” for at teste tale på mobilen.':'Tryk og sig வணக்கம்';
+ lang.onchange=()=>{idle();out.textContent=granted?readyText():'Tryk for at give adgang til mikrofonen.'};
  function idle(){
-  label.textContent=granted?'Sig Vanakkam':'Aktivér mikrofon';
+  label.textContent=granted?(test()?'Sig hej':'Sig Vanakkam'):'Aktivér mikrofon';
   button.setAttribute('aria-pressed','false');
   lang.disabled=false;
  }
@@ -43,7 +46,7 @@ window.kuttiSpeech=(()=>{
   if(next!==round){
    stop();round=next;box.hidden=!next;
    button.disabled=false;
-   out.textContent=granted?'Mikrofon klar. Tryk og sig வணக்கம்':'Tryk for at give adgang til mikrofonen.';
+   out.textContent=granted?readyText():'Tryk for at give adgang til mikrofonen.';
   }
   return !!next;
  }
@@ -67,7 +70,7 @@ window.kuttiSpeech=(()=>{
     out.textContent='Mikrofon OK. Talegenkendelse mangler. Åbn linket i Safari.';
     button.disabled=true;emit(4);return;
    }
-   out.textContent='Mikrofon OK. Tryk på Sig Vanakkam.';
+   out.textContent=test()?readyText():'Mikrofon OK. Tryk på Sig Vanakkam.';
   }catch(error){
    if(checking!==request)return;
    stop();emit(4);
@@ -76,7 +79,8 @@ window.kuttiSpeech=(()=>{
  }
  button.onclick=()=>{
   if(!round||!document.body.classList.contains('online')){out.textContent='Forbind til TV’et igen.';return}
-  const emit=n=>send('p'+round+':'+n);
+  const diagnostic=test();
+  const emit=n=>!diagnostic&&send('p'+round+':'+n);
   if(checking){stop();return}
   if(!granted){checkMic(emit);return}
   if(!API){out.textContent='Talegenkendelse mangler. Åbn linket i Safari.';return}
@@ -100,6 +104,7 @@ window.kuttiSpeech=(()=>{
     if(!result||result.isFinal===false)return;
     const heard=String(result[0].transcript).trim().normalize('NFC');
     const word=heard.toLowerCase().replace(/[.,!?।…]+$/u,'').trim();
+    if(diagnostic)return finish(0,'Dansk tale virker. Jeg hørte “'+heard.slice(0,32)+'”.');
     if(word==='வணக்கம்'||word==='vanakkam'||word==='vaṇakkam')finish(1,'✓ Vanakkam!');
     else finish(2,'Jeg hørte “'+heard.slice(0,55)+'”. Prøv igen.');
    };
@@ -107,7 +112,7 @@ window.kuttiSpeech=(()=>{
     if(e.error==='no-speech')return finish(3,'Jeg hørte ikke noget. Prøv igen.');
     const errors={
      'not-allowed':'Talegenkendelse afvist. Tjek browserens tilladelser.',
-     'service-not-allowed':'Taletjenesten er blokeret. Prøv direkte i Safari.',
+     'service-not-allowed':ios?'Taletjenesten afviste forsøget. Tjek Diktering og Siri.'+(diagnostic?'':' Prøv Dansk · test.'):'Taletjenesten er blokeret. Tjek browserens taleindstillinger.',
      'language-not-supported':'Denne variant understøttes ikke. Prøv den anden.',
      'audio-capture':'Mikrofonen kunne ikke startes igen. Tryk for at teste.',
      network:'Taletjenesten svarer ikke. Tjek internetforbindelsen.',
@@ -119,7 +124,7 @@ window.kuttiSpeech=(()=>{
    rec.onend=()=>finish(3,'Jeg hørte ikke noget. Prøv igen.');
    label.textContent='Stop';lang.disabled=true;button.setAttribute('aria-pressed','true');
    out.textContent='Starter talegenkendelse …';
-   timer=setTimeout(()=>finish(4,'Mikrofon OK, men talegenkendelse startede ikke. Prøv i Safari.'),12000);
+   timer=setTimeout(()=>finish(4,'Mikrofon OK. Talegenkendelsen startede ikke. Tjek Diktering og Siri.'),12000);
    rec.start();
   }catch{stop();emit(4);out.textContent='Kan ikke starte talegenkendelse. Prøv i Safari.'}
  };
