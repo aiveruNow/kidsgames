@@ -15,7 +15,8 @@ if [[ ! -e "$json" ]]; then
 fi
 echo "3cf6cd6892e32e2b4c1c39e0f52f5248a2f5b37646fdfbb79a66b46b618414ed  $json" | sha256sum -c -
 source android-tv/connect/deps.sh
-cp android-tv/connect/{controller.html,NOTICE.txt} "$out/assets/"
+cp android-tv/connect/NOTICE.txt "$out/assets/"
+python3 android-tv/tools/controller.py "$out/assets/controller.html"
 host="$out/host"
 mkdir "$host"
 java -m jdk.compiler/com.sun.tools.javac.Main -cp "$json" -d "$host" android-tv/src/{Catalog,ContentStore}.java android-tv/tools/Pack.java android-tv/tests/*.java

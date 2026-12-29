@@ -1,4 +1,4 @@
-# KuttiPlay TV 0.11
+# KuttiPlay TV 0.12
 
 Android TV 8+ with System WebView. The APK includes an offline snapshot. Install over a build signed with the same private key to retain progress. Keep that key outside the repository. This preview package is for testing.
 
@@ -39,3 +39,5 @@ The launcher icon and banner are built from the inline brand vector in tv/home/i
 Press Up from Play, choose Connect and scan the single-use QR within two minutes. Use a trusted private Wi-Fi network without client isolation. The TV hosts the controller over local HTTP and WebSocket without encryption. No external service or phone installation is required. Repeat for each device (up to four sharing the same game controls). Use Connect → Afbryd alle to disconnect. Leaving the TV app closes the server. Keep the physical remote for native system prompts.
 
 In Hej Banan, Connect mirrors the Tamil quiz and its SVG choices. Tap the word to replay it on TV. The TV resolves the first answer per round and broadcasts feedback to all pads. Wrong answers enable a restart. Older hosts retain remote-only quiz controls.
+
+The controller build takes game names from tv/catalog.json and illustrations from tv/home. The default action is OK. Only the active Hej Banan WebView can enable HOP while ready or playing. Arrow, OK, hold and Back commands stay identical across themes.

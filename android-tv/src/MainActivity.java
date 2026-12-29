@@ -64,7 +64,7 @@ public final class MainActivity extends Activity {
         connect=new ConnectPairing(this);
         firstLaunch=state==null;
         try {
-            store=new ContentStore(new File(getFilesDir(),"content-11"),getAssets().open("bundled.json"),
+            store=new ContentStore(new File(getFilesDir(),"content-12"),getAssets().open("bundled.json"),
                 ContentStore.read(getAssets().open(Catalog.FILE),Catalog.MAX_BYTES));
         } catch(Exception e) { android.util.Log.w("KuttiPlay","Using bundled content",e); }
         home();
@@ -201,6 +201,9 @@ public final class MainActivity extends Activity {
         connect.mode(id);
         WebView w = new WebView(this); game=w;
         if("hej-banan".equals(id))w.addJavascriptInterface(new Object(){
+            @JavascriptInterface public void jumping(boolean enabled){
+                runOnUiThread(()->{if(game==w)connect.mode(enabled?"hej-banan:hop":"hej-banan");});
+            }
             @JavascriptInterface public void showQuiz(String data){
                 if(data==null||data.length()>262144)return;
                 runOnUiThread(()->{if(game==w)connect.quiz(data);});

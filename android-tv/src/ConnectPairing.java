@@ -26,7 +26,9 @@ final class ConnectPairing implements ConnectServer.Listener {
     ConnectPairing(MainActivity owner){this.owner=owner;}
     void mode(String id){
         mode=id==null?"menu":id;
-        if(server!=null){server.mode=mode;quiz("null");}
+        ConnectServer active=server;
+        String next=mode;
+        if(active!=null)worker.execute(()->active.changeMode(next));
     }
     void quiz(String data){
         ConnectServer active=server;

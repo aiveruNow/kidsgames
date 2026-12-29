@@ -24,6 +24,13 @@ final class ConnectServer extends NanoWSD {
     volatile String mode="menu";
     private volatile String quiz="null";
     // Called on the pairing worker, never block the TV's render thread on sockets.
+    void changeMode(String next){
+        mode=next;
+        publish("null");
+        Pad[] snapshot;
+        synchronized(this){snapshot=pads.clone();}
+        for(Pad pad:snapshot)if(pad!=null)pad.syncMode();
+    }
     void publish(String data){
         quiz=data;
         Pad[] snapshot;
@@ -95,6 +102,10 @@ final class ConnectServer extends NanoWSD {
         private int index=-1;
         private boolean ready;
         private String sent="null";
+        synchronized void syncMode(){
+            if(!ready)return;
+            try{send("mode "+mode);}catch(IOException e){release();}
+        }
         synchronized void syncQuiz(){
             String data=quiz;
             if(!ready||sent.equals(data))return;

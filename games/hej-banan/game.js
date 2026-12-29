@@ -500,8 +500,18 @@
       if (read("dyr", "1") === "0") next(); else showFauna(w, next);
     }
 
+    let lastJump = false;
+    function syncJump() {
+      if (!window.KuttiPad?.jumping) return;
+      const jump = (state === "ready" || state === "play") && !document.querySelector(".tb-panel:not([hidden]), .overlay:not([hidden])");
+      if (jump !== lastJump) {
+        lastJump = jump;
+        window.KuttiPad.jumping(jump);
+      }
+    }
     function beginReady() {
       state = "ready";
+      syncJump();
       resize();
       $("startHint").textContent = hintText();
       $("startHint").hidden = false;
@@ -540,6 +550,7 @@
     let meetToken = 0;
     function showMeet(newIds, reviewIds) {
       state = "meet";
+      syncJump();
       $("startHint").hidden = true;
       hidePop();
       const ids = [...newIds, ...reviewIds];
@@ -1043,6 +1054,7 @@
     // 100 point (GOAL): junglen er klaret
     function worldDone() {
       state = "world";
+      syncJump();
       hidePop();
       G.tT = 0;
       G.proceeded = false;
@@ -1085,6 +1097,7 @@
     // En rovdyr fanger aben: skærmen ryster, aben suges ind, og dyret tygger. Så kommer quizzen.
     function caught(e) {
       state = "dying";
+      syncJump();
       hidePop();
       stopSpeech();
       G.caught++;
@@ -2182,6 +2195,7 @@
       $("unlock").hidden = true;
       $("startHint").hidden = true;
       state = "home";
+      syncJump();
       G = null;
       mk = null;
       ents = [];
@@ -2265,6 +2279,11 @@
     if (window.visualViewport) { visualViewport.addEventListener("resize", () => { if (screen === "play") resize(); }); visualViewport.addEventListener("scroll", () => { if (screen === "play") resize(); }); }
 
     Topbar.init({ kid, controls: [$("settings")] });
+    if (window.KuttiPad?.jumping) {
+      const observer = new MutationObserver(syncJump);
+      document.querySelectorAll(".tb-panel,.overlay").forEach(el =>
+        observer.observe(el, { attributes: true, attributeFilter: ["hidden"] }));
+    }
     renderHome();
     startHomeLoop();
     requestAnimationFrame(frame);
