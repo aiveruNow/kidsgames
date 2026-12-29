@@ -79,7 +79,8 @@ final class ConnectPairing implements ConnectServer.Listener {
                 }
                 if(running==null){
                     String page=new String(ContentStore.read(owner.getAssets().open("controller.html"),524288),UTF_8);
-                    ConnectServer fresh=new ConnectServer(address,page,this,devices);
+                    ConnectServer fresh=new ConnectServer(address,page,this,devices,
+                        file->ContentStore.read(owner.getAssets().open(file),262144));
                     try{fresh.start(12000,true);}
                     catch(Exception failure){fresh.stop();throw failure;}
                     running=fresh;
@@ -147,7 +148,7 @@ final class ConnectPairing implements ConnectServer.Listener {
         name.setTypeface(Typeface.DEFAULT_BOLD);
         side.addView(name);
         TextView help=label(image==null?"Fire enheder er gemt. Fjern en enhed for at tilføje en ny.":
-            "Scan én gang på dit eget Wi-Fi. Gem siden som bogmærke i Safari.\n\nKoden gælder i 2 minutter.",4*unit,Color.WHITE);
+            "Scan på samme Wi-Fi. I Safari vælger du Del og Føj til hjemmeskærm.\n\nKoden gælder i 2 minutter.",4*unit,Color.WHITE);
         help.setPadding(0,3*unit,0,4*unit);
         side.addView(help);
         LinearLayout actions=new LinearLayout(owner);

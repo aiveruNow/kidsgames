@@ -1,4 +1,4 @@
-# KuttiPlay TV 0.14
+# KuttiPlay TV 0.15
 
 Android TV 8+ with System WebView. The APK includes an offline snapshot. Install over a build signed with the same private key to retain progress. Keep that key outside the repository. This preview package is for testing.
 
@@ -43,3 +43,5 @@ In Hej Banan, Connect mirrors the Tamil quiz and its SVG choices. Tap the word t
 The controller build takes game names from tv/catalog.json and illustrations from tv/home. The default action is OK. Only the active Hej Banan WebView can enable HOP while ready or playing. Arrow, OK, hold and Back commands stay identical across themes.
 
 Connect 0.14 uses TCP port 41783 on private Wi-Fi/Ethernet while the app is visible. Save the paired page as a Safari bookmark after the first connection. Four slots persist in private Android preferences and browser localStorage. Connect → Administrer enheder revokes a slot. The browser retries the saved address automatically. Use only a trusted LAN as HTTP and WebSocket traffic are unencrypted. After an IP change, cleared browser data or switching browsers, remove the old slot and pair again. Reserve the TV address on your router for stability.
+
+KuttiPlay Remote 0.15 serves the web manifest and home-screen icons directly from the TV. Tap the logo in Safari for setup. Start the TV app first. The HTTP origin cannot use a service worker for an offline launch. If standalone storage is separate, scan once from inside Remote and remove the old Safari slot if unused.

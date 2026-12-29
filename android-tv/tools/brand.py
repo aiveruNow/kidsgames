@@ -19,3 +19,8 @@ def render(target,w,h,body):
     subprocess.run(['convert',str(res/target),'-resize',f'{w}x{h}',str(res/target)],check=True)
 render('drawable-nodpi/icon.png',256,256,'<g transform="translate(30 20) scale(1.3)">'+bird+'</g>')
 render('drawable-xhdpi/banner.png',320,180,'<g transform="translate(16 59) scale(.38)">'+logo.split('aria-hidden="true">')[1].split('</svg>')[0]+'</g>')
+
+# Use the same SVG renderer as the launcher for all home-screen icon sizes.
+remote=Path('android-tv/connect/remote.svg').read_text().split('>',1)[1].split('</svg>')[0]
+for size in (180,192,512):
+    render(f'../assets/remote-{size}.png',size,size,f'<g transform="scale({size/512})">{remote}</g>')

@@ -16,6 +16,7 @@ fi
 echo "3cf6cd6892e32e2b4c1c39e0f52f5248a2f5b37646fdfbb79a66b46b618414ed  $json" | sha256sum -c -
 source android-tv/connect/deps.sh
 cp android-tv/connect/NOTICE.txt "$out/assets/"
+cp android-tv/connect/manifest.webmanifest "$out/assets/"
 qr=${TV_QR_ARCHIVE:-"$out/jsqr.tgz"}
 if [[ ! -f "$qr" ]]; then
   curl -fsSL "https://registry.npmjs.org/jsqr/-/jsqr-1.4.0.tgz" -o "$qr"

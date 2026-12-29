@@ -14,6 +14,8 @@ final class ConnectServer extends NanoWSD {
         void input(ConnectServer server,int player,String action);
     }
     private final String page,host;
+    private final Map<String,byte[]> remoteFiles=new HashMap<>();
+    interface Assets { byte[] read(String file) throws IOException; }
     private final Listener listener;
     private final SecureRandom rng=new SecureRandom();
     private final Pad[] pads=new Pad[4];
@@ -48,8 +50,10 @@ final class ConnectServer extends NanoWSD {
         rng.nextBytes(bytes);
         return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
-    ConnectServer(String host,String page,Listener listener,Devices devices){
+    ConnectServer(String host,String page,Listener listener,Devices devices,Assets assets) throws IOException{
         super(host,PORT);
+        for(String file:new String[]{"manifest.webmanifest","remote-180.png","remote-192.png","remote-512.png"})
+            remoteFiles.put("/"+file,assets.read(file));
         this.devices=devices;
         for(int i=0;i<4;i++)resume[i]=devices.read(i);
         this.host=host;
@@ -103,12 +107,24 @@ final class ConnectServer extends NanoWSD {
         Map<String,String> headers=request.getHeaders();
         String path=request.getUri();
         if(request.getMethod()==Method.GET && address().equals(headers.get("host"))){
+            if(!isWebsocketRequested(request)){
+                if(path.equals("/apple-touch-icon.png")||path.equals("/apple-touch-icon-precomposed.png"))path="/remote-180.png";
+                if(path.equals("/favicon.ico"))path="/remote-192.png";
+                byte[] bytes=remoteFiles.get(path);
+                if(bytes!=null){
+                    String type=path.endsWith(".png")?"image/png":"application/manifest+json";
+                    Response asset=newFixedLengthResponse(Response.Status.OK,type,new ByteArrayInputStream(bytes),bytes.length);
+                    asset.addHeader("Cache-Control","no-cache");
+                    asset.addHeader("X-Content-Type-Options","nosniff");
+                    return asset;
+                }
+            }
             if(!isWebsocketRequested(request) && path.equals("/")){
                 Response response=newFixedLengthResponse(Response.Status.OK,"text/html; charset=utf-8",page);
                 response.addHeader("Cache-Control","no-store");
                 response.addHeader("Referrer-Policy","no-referrer");
                 response.addHeader("X-Frame-Options","DENY");
-                response.addHeader("Content-Security-Policy","default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src ws://"+address()+"; frame-ancestors 'none'");
+                response.addHeader("Content-Security-Policy","default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; connect-src ws://"+address()+"; frame-ancestors 'none'");
                 return response;
             }
             if(isWebsocketRequested(request) && ("http://"+address()).equals(headers.get("origin")) &&
