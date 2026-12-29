@@ -22,6 +22,14 @@ final class ConnectServer extends NanoWSD {
     private String invite;
     private long expiry;
     volatile String mode="menu";
+    private volatile String quiz="null";
+    // Called on the pairing worker, never block the TV's render thread on sockets.
+    void publish(String data){
+        quiz=data;
+        Pad[] snapshot;
+        synchronized(this){snapshot=pads.clone();}
+        for(Pad pad:snapshot)if(pad!=null)pad.syncQuiz();
+    }
     private static long now(){return TimeUnit.NANOSECONDS.toMillis(System.nanoTime());}
     private String secret(){
         byte[] bytes=new byte[18];
@@ -70,7 +78,7 @@ final class ConnectServer extends NanoWSD {
                 response.addHeader("Cache-Control","no-store");
                 response.addHeader("Referrer-Policy","no-referrer");
                 response.addHeader("X-Frame-Options","DENY");
-                response.addHeader("Content-Security-Policy","default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src ws://"+address()+"; frame-ancestors 'none'");
+                response.addHeader("Content-Security-Policy","default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src ws://"+address()+"; frame-ancestors 'none'");
                 return response;
             }
             if(isWebsocketRequested(request) && ("http://"+address()).equals(headers.get("origin")) &&
@@ -85,6 +93,13 @@ final class ConnectServer extends NanoWSD {
     @Override protected WebSocket openWebSocket(IHTTPSession request){return new Pad(request);}
     private final class Pad extends WebSocket {
         private int index=-1;
+        private boolean ready;
+        private String sent="null";
+        synchronized void syncQuiz(){
+            String data=quiz;
+            if(!ready||sent.equals(data))return;
+            try{send("quiz "+data);sent=data;}catch(IOException e){release();}
+        }
         private long period;
         private int events;
         Pad(IHTTPSession request){super(request);}
@@ -107,6 +122,7 @@ final class ConnectServer extends NanoWSD {
             try{
                 if(index<0){close(CloseCode.NormalClosure,"Expired",false);return;}
                 send("ready "+(index+1)+" "+key+" "+mode);
+                synchronized(this){ready=true;syncQuiz();}
                 if(pairing)listener.joined(ConnectServer.this,index+1);
             }catch(IOException e){release();}
         }
@@ -125,7 +141,11 @@ final class ConnectServer extends NanoWSD {
             if(time-period>=1000){period=time;events=0;}
             if(++events>40)return;
             String action=frame.getTextPayload();
-            if(action==null||action.length()>12)return;
+            if(action==null||action.length()>24)return;
+            if("hej-banan".equals(mode) && action.matches("q[0-9]{1,14}:[0-3rs]")){
+                listener.input(ConnectServer.this,index+1,action);
+                return;
+            }
             switch(action){
                 case "ping":
                     try{send("mode "+mode);}catch(IOException e){release();}

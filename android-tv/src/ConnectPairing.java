@@ -26,7 +26,11 @@ final class ConnectPairing implements ConnectServer.Listener {
     ConnectPairing(MainActivity owner){this.owner=owner;}
     void mode(String id){
         mode=id==null?"menu":id;
-        if(server!=null)server.mode=mode;
+        if(server!=null){server.mode=mode;quiz("null");}
+    }
+    void quiz(String data){
+        ConnectServer active=server;
+        if(active!=null)worker.execute(()->active.publish(data));
     }
     private String localAddress() throws Exception {
         ConnectivityManager manager=(ConnectivityManager)owner.getSystemService(Context.CONNECTIVITY_SERVICE);

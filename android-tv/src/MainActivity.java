@@ -29,6 +29,10 @@ public final class MainActivity extends Activity {
         if(game==null)return;
         if(action.equals("release")){if(holding==player)releaseOK();return;}
         if(!hasWindowFocus()||busy||isFinishing())return;
+        if(action.startsWith("q")){
+            game.evaluateJavascript("window.kuttiAnswer && window.kuttiAnswer("+org.json.JSONObject.quote(action)+")",null);
+            return;
+        }
         int code;
         switch(action){
             case "back":
@@ -60,7 +64,7 @@ public final class MainActivity extends Activity {
         connect=new ConnectPairing(this);
         firstLaunch=state==null;
         try {
-            store=new ContentStore(new File(getFilesDir(),"content-10"),getAssets().open("bundled.json"),
+            store=new ContentStore(new File(getFilesDir(),"content-11"),getAssets().open("bundled.json"),
                 ContentStore.read(getAssets().open(Catalog.FILE),Catalog.MAX_BYTES));
         } catch(Exception e) { android.util.Log.w("KuttiPlay","Using bundled content",e); }
         home();
@@ -196,6 +200,12 @@ public final class MainActivity extends Activity {
         inMenu = menu;
         connect.mode(id);
         WebView w = new WebView(this); game=w;
+        if("hej-banan".equals(id))w.addJavascriptInterface(new Object(){
+            @JavascriptInterface public void showQuiz(String data){
+                if(data==null||data.length()>262144)return;
+                runOnUiThread(()->{if(game==w)connect.quiz(data);});
+            }
+        },"KuttiPad");
         w.setBackgroundColor(0xff080e17);
         WebSettings s=w.getSettings();
         s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true);

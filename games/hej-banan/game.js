@@ -2018,6 +2018,31 @@
       return out;
     }
 
+    // TV owns quiz state. Only the visible options and feedback go to the pads.
+    function syncPad() {
+      if (!window.KuttiPad) return;
+      if (!quiz) return window.KuttiPad.showQuiz("null");
+      const tiles = Array.from($("quizChoices").children);
+      window.KuttiPad.showQuiz(JSON.stringify({
+        round: quiz.round, word: $("quizTa").textContent,
+        rom: $("quizRom").style.display === "none" ? "" : $("quizRom").textContent,
+        feedback: $("quizBanner").textContent, retry: !$("quizRetry").hidden,
+        options: tiles.map(t => ({
+          svg: new XMLSerializer().serializeToString(t.querySelector("svg")),
+          label: t.getAttribute("aria-label"),
+          mark: t.classList.contains("right") ? "right" : t.classList.contains("wrong") ? "wrong" : ""
+        }))
+      }));
+    }
+    if (window.KuttiPad) window.kuttiAnswer = command => {
+      if (!quiz || $("quiz").hidden || state !== "quiz") return;
+      const [round, key] = command.split(":");
+      if (round !== "q" + quiz.round) return;
+      if (key === "r" && !$("quizRetry").hidden) $("quizRetry").click();
+      else if (key === "s") $("quizWord").click();
+      else if (!quiz.locked) $("quizChoices").children[Number(key)]?.click();
+    };
+
     function openQuiz() {
       state = "quiz";
       $("startHint").hidden = true;
@@ -2026,7 +2051,7 @@
       lastTarget = target;
       const n = Math.min(choiceCount(), ALL.length);
       const options = shuffle([target, ...pickDistractors(target, n - 1)]);
-      quiz = { target, options, locked: false, idle: 0 };
+      quiz = { round: Date.now(), target, options, locked: false, idle: 0 };
       const w = WORDS[target];
       $("quizTa").textContent = w.ta;
       $("quizTa").className = `tw ${lenCls(w.ta)}`;
@@ -2057,6 +2082,7 @@
       refreshNote();
       sfx.pop();
       $("quiz").hidden = false;
+      syncPad();
       setTimeout(() => { if (quiz && quiz.target === target) speak(target); }, 380);
     }
 
@@ -2099,6 +2125,7 @@
         speak(id).then((d) => (d ? new Promise((r) => setTimeout(r, 300)).then(() => speak(q.target)) : false));
         $("quizRetry").hidden = false;
       }
+      syncPad();
     }
     $("quizRetry").addEventListener("click", () => { if (quiz && quiz.locked) closeQuiz(false); });
     $("quizWord").addEventListener("click", () => { audio(); if (quiz) speak(quiz.target); });
@@ -2111,6 +2138,7 @@
       quiz = null;
       stopSpeech();
       $("quiz").hidden = true;
+      syncPad();
       if (!ok) { restartLevel(); return; }
       resumeRun();
     }
@@ -2149,6 +2177,7 @@
       meetToken++;
       quiz = null;
       $("quiz").hidden = true;
+      syncPad();
       $("meet").hidden = true;
       $("unlock").hidden = true;
       $("startHint").hidden = true;
