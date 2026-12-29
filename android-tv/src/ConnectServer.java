@@ -30,8 +30,14 @@ final class ConnectServer extends NanoWSD {
     private long expiry;
     volatile String mode="menu";
     private volatile String quiz="null",layout="null";
+    private volatile String[] own; // One private screen per player while a party game runs.
+    void layouts(String[] values){own=values;syncLayouts();}
     void layout(String value){
+        own=null;
         layout=value;
+        syncLayouts();
+    }
+    private void syncLayouts(){
         Pad[] snapshot;
         synchronized(this){snapshot=pads.clone();}
         for(Pad pad:snapshot)if(pad!=null)pad.syncLayout();
@@ -165,10 +171,13 @@ final class ConnectServer extends NanoWSD {
     private final class Pad extends WebSocket {
         private int index=-1;
         private boolean ready;
-        private String sent="null";
+        private String sent="null",sentLayout;
         synchronized void syncLayout(){
             if(!ready)return;
-            try{send("layout "+layout);}catch(IOException e){release();}
+            String[] mine=own;
+            String data=mine==null?layout:mine[index];
+            if(data.equals(sentLayout))return;
+            try{send("layout "+data);sentLayout=data;}catch(IOException e){release();}
         }
         synchronized void syncMode(){
             if(!ready)return;

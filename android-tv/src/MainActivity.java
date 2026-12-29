@@ -31,7 +31,7 @@ public final class MainActivity extends Activity {
         if(action.equals("release")){if(holding==player)releaseOK();return;}
         if(!hasWindowFocus()||busy||isFinishing())return;
         if(action.startsWith("p")){
-            game.evaluateJavascript("window.KuttiController && window.KuttiController.press("+org.json.JSONObject.quote(action)+")",null);
+            game.evaluateJavascript("window.KuttiController && window.KuttiController.press("+org.json.JSONObject.quote(action)+","+player+")",null);
             return;
         }
         if(action.startsWith("q")){
@@ -330,6 +330,19 @@ public final class MainActivity extends Activity {
         connect.mode(id);
         WebView w = new WebView(this); game=w;
         if(!menu)w.addJavascriptInterface(new Object(){
+            @JavascriptInterface public String connected(){return connect.connected();}
+            @JavascriptInterface public void players(String data){
+                if(data==null||data.length()>1000000)return;
+                String[] own=new String[4];
+                try{
+                    org.json.JSONArray list=new org.json.JSONArray(data);
+                    for(int i=0;i<4;i++){
+                        own[i]=list.isNull(i)?"null":list.getString(i);
+                        if(own[i].length()>250000)return;
+                    }
+                }catch(org.json.JSONException e){return;}
+                runOnUiThread(()->{if(game==w)connect.layouts(own);});
+            }
             @JavascriptInterface public void layout(String data){
                 if(data==null||data.length()>16384)return;
                 runOnUiThread(()->{if(game==w)connect.layout(data);});
@@ -370,6 +383,7 @@ public final class MainActivity extends Activity {
                         }
                         else if(menu && target.startsWith(ORIGIN+"play/"))
                             launch(target.substring((ORIGIN+"play/").length()));
+                        else if(!menu && target.equals(ORIGIN+"connect"))connect.show();
                         else if(!menu && (target.equals(ORIGIN+"home") || "/menu.html".equals(r.getUrl().getPath()))) home();
                     });
                 }

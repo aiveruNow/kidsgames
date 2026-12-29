@@ -114,11 +114,12 @@ const remote=(()=>{
   grid.hidden=quiz||manual||!tiles;
   const speech=window.kuttiSpeech?.render(quiz?null:state);
   const drawing=window.kuttiDraw?.render(quiz?null:state);
-  controls.hidden=quiz||!grid.hidden||!!speech||!!drawing;
+  const party=kuttiParty.render(quiz?null:state);
+  controls.hidden=quiz||!grid.hidden||!!speech||!!drawing||party;
   controls.classList.toggle('solo',solo&&!manual);
   el('toggle').hidden=quiz||!(tiles||solo);
   el('toggle').textContent=manual?'Spil':'Pile';
-  tools.hidden=quiz||(!tiles&&!solo&&!state);
+  tools.hidden=quiz||party||(!tiles&&!solo&&!state);
   el('hint').hidden=!tools.hidden;
   if(grid.hidden)return;
   if(grid.dataset.round===String(state.round)&&grid.dataset.kind===p.layout)return;

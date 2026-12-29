@@ -12,7 +12,7 @@ titles = {g['id']:g['title'] for g in json.loads(Path('tv/catalog.json').read_te
 page = Path('android-tv/connect/controller.html').read_text()
 page = page.replace('/* TV_ART */', game_art).replace('<!-- JUNGLE -->', hero)
 page = page.replace('/* TITLES */{}', json.dumps(titles, ensure_ascii=False).replace('<', r'\u003c'))
-page=page.replace('/* REMOTE_SDK */',Path('android-tv/connect/sdk.js').read_text())
+page=page.replace('/* REMOTE_SDK */',Path('android-tv/connect/party.js').read_text()+Path('android-tv/connect/sdk.js').read_text())
 page=page.replace('/* REMOTE_CSS */',Path('android-tv/connect/sdk.css').read_text())
 # Keep the decoder on the phone when the TV is offline.
 import hashlib, tarfile

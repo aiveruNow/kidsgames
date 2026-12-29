@@ -18,7 +18,7 @@ final class ConnectPairing implements ConnectServer.Listener {
     private final MainActivity owner;
     private final Handler ui=new Handler(Looper.getMainLooper());
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
-    private ConnectServer server;
+    private volatile ConnectServer server;
     private ConnectServer running; // owned by the single worker
     private final android.content.SharedPreferences prefs;
     private final ConnectServer.Devices devices=new ConnectServer.Devices(){
@@ -26,7 +26,8 @@ final class ConnectPairing implements ConnectServer.Listener {
         public void save(int i,String key){prefs.edit().putString("pad"+i,key).apply();}
     };
     private String latestQuiz="null",latestLayout="null";
-    private CloudConnect cloud;
+    private String[] latestOwn;
+    private volatile CloudConnect cloud;
     private ImageView secureQR;
     private TextView secureHelp;
     private boolean ensureCloud(){
@@ -38,6 +39,7 @@ final class ConnectPairing implements ConnectServer.Listener {
         if(cloud==null)return;
         cloud.update("mode",mode);
         cloud.update("layout",latestLayout);
+        if(latestOwn!=null)for(int i=0;i<4;i++)cloud.update("own"+(i+1),latestOwn[i]);
         if(!"null".equals(latestQuiz))cloud.update("quiz",latestQuiz);
     }
     void cloudReady(String value){
@@ -60,8 +62,25 @@ final class ConnectPairing implements ConnectServer.Listener {
         if(dialog!=null)dialog.dismiss();
         toast("Spiller "+n+" er fjernet");
     }
+    /** Sends each player their own screen. Nobody receives another player's secret. */
+    void layouts(String[] data){
+        latestOwn=data;
+        if(cloud!=null)for(int i=0;i<4;i++)cloud.update("own"+(i+1),data[i]);
+        ConnectServer active=server;
+        if(active!=null)worker.execute(()->active.layouts(data));
+    }
+    /** Connected player numbers, such as "1,3". */
+    String connected(){
+        ConnectServer active=server;
+        CloudConnect web=cloud;
+        StringBuilder list=new StringBuilder();
+        for(int i=0;i<4;i++)if(active!=null&&active.connected(i)||web!=null&&web.online[i])
+            list.append(list.length()==0?"":",").append(i+1);
+        return list.toString();
+    }
     void layout(String data){
         latestLayout=data;
+        latestOwn=null;
         if(cloud!=null)cloud.update("layout",data);
         ConnectServer active=server;
         if(active!=null)worker.execute(()->active.layout(data));
@@ -137,7 +156,8 @@ final class ConnectPairing implements ConnectServer.Listener {
                         server=active;
                         if(active.hasCloud())ensureCloud();
                         String nowMode=mode,nowQuiz=latestQuiz,nowLayout=latestLayout;
-                        worker.execute(()->{active.changeMode(nowMode);active.layout(nowLayout);active.publish(nowQuiz);});
+                        String[] nowOwn=latestOwn;
+                        worker.execute(()->{active.changeMode(nowMode);active.layout(nowLayout);if(nowOwn!=null)active.layouts(nowOwn);active.publish(nowQuiz);});
                     }
                     if(displayCode){opening=false;display(code);}
                 });
