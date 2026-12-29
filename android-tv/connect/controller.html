@@ -149,7 +149,11 @@ footer button{padding:7px 18px}
 <script>
 'use strict';
 const el=id=>document.getElementById(id);
-let token=location.hash.slice(1)||sessionStorage.getItem('pad');
+const storageKey='kuttiplay.pair.v1';
+let token='',invitation=location.hash.slice(1),paused=false;
+try{token=localStorage.getItem(storageKey)||''}catch{}
+if(!token){token=invitation;invitation=''}
+
 let socket,timer,pulse,attempts=0,lastSeen=0;
 function send(value){
  if(socket?.readyState===1)socket.send(value);
@@ -222,15 +226,15 @@ mode('menu');
 function connect(){
  clearTimeout(timer);
  clearInterval(pulse);
- if(document.hidden)return;
- if(!token||!/^[-_a-zA-Z0-9]{24}$/.test(token)||attempts>=5){
+ if(document.hidden||paused)return;
+ if(!token||!/^[-_a-zA-Z0-9]{24}$/.test(token)){
   el('status').textContent='Scan en ny QR-kode på TV’et';
   el('lost').hidden=false;
-  el('guide').textContent='Åbn KuttiPlay på samme Wi-Fi. Hvis TV’et er genstartet, skal du scanne en ny kode.';
+  el('guide').textContent='Vælg Connect på TV’et, og scan koden for at gemme denne enhed.';
   return;
  }
  el('status').textContent='Forbinder …';
- if(!el('lost').hidden)el('guide').textContent='Leder efter dit sidst tilsluttede TV …';
+ if(!el('lost').hidden)el('guide').textContent='Åbn KuttiPlay på dit TV. Vi prøver automatisk igen på samme Wi-Fi.';
  const ws=new WebSocket('ws://'+location.host+'/pad/'+token);
  socket=ws;
  lastSeen=Date.now();
@@ -247,12 +251,26 @@ function connect(){
    return;
   }
   const [type,player,key,game]=e.data.split(' ');
+  if(type==='forgotten'||type==='replaced'){
+   paused=true;
+   if(type==='forgotten'){
+    token='';
+    try{localStorage.removeItem(storageKey)}catch{}
+   }
+   suspend();
+   el('lost').hidden=false;
+   el('guide').textContent=token?'Fjernbetjeningen er åben i en anden fane.':'TV’et har fjernet parringen. Scan en ny kode for at forbinde igen.';
+   return;
+  }
   if(type==='ready'){
    attempts=0;
    el('lost').hidden=true;
    token=key;
-   try{sessionStorage.setItem('pad',key);history.replaceState(null,'','/')}catch{}
-   el('status').textContent='●  Spiller '+player;
+   invitation='';
+   let saved=false;
+   try{localStorage.setItem(storageKey,key);saved=localStorage.getItem(storageKey)===key}catch{}
+   try{history.replaceState(null,'','/')}catch{}
+   el('status').textContent='●  Spiller '+player+(saved?'':' · Ikke gemt');
    document.body.classList.add('online');
    showQuiz(null);mode(game);
   }else if(type==='mode')mode(player);
@@ -263,20 +281,30 @@ function connect(){
   document.body.classList.remove('online');
   el('status').textContent='Forbinder igen …';
   socket=null;
+  if(invitation){token=invitation;invitation=''}
   if(++attempts>=2)el('lost').hidden=false;
-  timer=setTimeout(connect,Math.min(3000,500*attempts));
+  timer=setTimeout(connect,Math.min(5000,500*attempts));
  };
 }
 function findTV(){
+ paused=false;
  suspend();
  attempts=0;
  connect();
 }
 el('retry').onclick=findTV;
-window.addEventListener('online',()=>{if(!document.body.classList.contains('online'))findTV()});
+// A camera link can reuse the open tab, changing only the URL fragment.
+window.addEventListener('hashchange',()=>{
+ const next=location.hash.slice(1);
+ if(!/^[-_a-zA-Z0-9]{24}$/.test(next))return;
+ if(token&&!paused)invitation=next;
+ else {token=next;invitation=''}
+ findTV();
+});
+window.addEventListener('online',()=>{if(!paused&&!document.body.classList.contains('online'))findTV()});
 el('scan').onclick=()=>{
  suspend();
- attempts=5;
+ paused=true;
  el('photo').value='';
  el('photo').click();
 };
@@ -303,7 +331,7 @@ el('photo').onchange=async e=>{
    return;
   }
   if(url.origin!==location.origin){location.replace(url.href);return}
-  token=url.hash.slice(1);
+  invitation='';token=url.hash.slice(1);
   findTV();
  }catch{
   el('guide').textContent='Jeg kunne ikke læse koden. Gå tættere på, og få hele QR-koden med.';

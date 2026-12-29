@@ -18,19 +18,32 @@ final class ConnectPairing implements ConnectServer.Listener {
     private final MainActivity owner;
     private final Handler ui=new Handler(Looper.getMainLooper());
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
-    private ConnectServer server, sleeping;
+    private ConnectServer server;
+    private ConnectServer running; // owned by the single worker
+    private final android.content.SharedPreferences prefs;
+    private final ConnectServer.Devices devices=new ConnectServer.Devices(){
+        public String read(int i){return prefs.getString("pad"+i,null);}
+        public void save(int i,String key){prefs.edit().putString("pad"+i,key).apply();}
+    };
+    private String latestQuiz="null";
+    private boolean opening;
     private Dialog dialog;
     private String mode="menu";
     private int generation;
 
-    ConnectPairing(MainActivity owner){this.owner=owner;}
+    ConnectPairing(MainActivity owner){
+        this.owner=owner;
+        prefs=owner.getSharedPreferences("connect_devices",Context.MODE_PRIVATE);
+    }
     void mode(String id){
+        latestQuiz="null";
         mode=id==null?"menu":id;
         ConnectServer active=server;
         String next=mode;
         if(active!=null)worker.execute(()->active.changeMode(next));
     }
     void quiz(String data){
+        latestQuiz=data;
         ConnectServer active=server;
         if(active!=null)worker.execute(()->active.publish(data));
     }
@@ -48,53 +61,48 @@ final class ConnectPairing implements ConnectServer.Listener {
         }
         throw new java.io.IOException("No private IPv4");
     }
-    void suspend(){
-        ConnectServer saved=server==null?null:server.snapshot();
-        stop();
-        sleeping=saved;
-    }
+    void suspend(){stop();}
     void restore(){
-        ConnectServer saved=sleeping;
-        sleeping=null;
-        if(saved==null || !saved.remembered())return;
-        int ticket=++generation;
-        worker.execute(()->{
-            try{
-                if(!localAddress().equals(saved.getHostname()))return;
-                saved.start(12000,true);
-                ui.post(()->{
-                    if(ticket!=generation || owner.isDestroyed())new Thread(saved::stop).start();
-                    else server=saved;
-                });
-            }catch(Exception e){saved.stop();}
-        });
+        if(!prefs.getAll().isEmpty())start(false,0);
     }
     void show(){
-        if(dialog!=null)return;
-        int ticket=++generation;
-        ConnectServer existing=server;
+        if(dialog==null&&!opening){opening=true;start(true,0);}
+    }
+    private void start(boolean displayCode,int attempt){
+        int ticket=generation;
         worker.execute(()->{
-            ConnectServer current=existing;
             try{
-                if(current==null){
-                    String page=new String(ContentStore.read(owner.getAssets().open("controller.html"),524288),UTF_8);
-                    current=new ConnectServer(localAddress(),page,this);
-                    current.start(12000,true);
+                String address=localAddress();
+                if(running!=null&&!address.equals(running.getHostname())){
+                    running.stop();
+                    running=null;
                 }
-                ConnectServer active=current;
-                Bitmap code=active.count()<4?bitmap(active.invite()):null;
+                if(running==null){
+                    String page=new String(ContentStore.read(owner.getAssets().open("controller.html"),524288),UTF_8);
+                    ConnectServer fresh=new ConnectServer(address,page,this,devices);
+                    try{fresh.start(12000,true);}
+                    catch(Exception failure){fresh.stop();throw failure;}
+                    running=fresh;
+                }
+                ConnectServer active=running;
+                Bitmap code=displayCode&&active.count()<4?bitmap(active.invite()):null;
                 ui.post(()->{
-                    if(ticket!=generation||owner.isDestroyed()){
-                        if(existing==null)new Thread(active::stop).start();
-                        return;
+                    if(ticket!=generation||owner.isDestroyed())return;
+                    if(server!=active){
+                        server=active;
+                        String nowMode=mode,nowQuiz=latestQuiz;
+                        worker.execute(()->{active.changeMode(nowMode);active.publish(nowQuiz);});
                     }
-                    server=active;
-                    active.mode=mode;
-                    display(code);
+                    if(displayCode){opening=false;display(code);}
                 });
             }catch(Exception e){
-                if(current!=null&&existing==null)current.stop();
-                ui.post(()->{if(ticket==generation)toast("Tjek TV’ets Wi-Fi, og prøv igen.");});
+                ui.post(()->{
+                    if(ticket!=generation||owner.isDestroyed())return;
+                    if(displayCode){opening=false;toast("Tjek TV’ets Wi-Fi, og prøv igen.");}
+                    else if(attempt<5)ui.postDelayed(()->{
+                        if(ticket==generation && server==null)start(false,attempt+1);
+                    },2000);
+                });
             }
         });
     }
@@ -138,8 +146,8 @@ final class ConnectPairing implements ConnectServer.Listener {
         TextView name=label("KuttiPlay Connect",7*unit,0xff61eed2);
         name.setTypeface(Typeface.DEFAULT_BOLD);
         side.addView(name);
-        TextView help=label(image==null?"Fire spillere er tilsluttet.":
-            "Brug samme Wi-Fi som TV’et.\nScan koden med kameraet på din iPhone eller iPad, og åbn linket.\n\nKoden gælder i 2 minutter.",4*unit,Color.WHITE);
+        TextView help=label(image==null?"Fire enheder er gemt. Fjern en enhed for at tilføje en ny.":
+            "Scan én gang på dit eget Wi-Fi. Gem siden som bogmærke i Safari.\n\nKoden gælder i 2 minutter.",4*unit,Color.WHITE);
         help.setPadding(0,3*unit,0,4*unit);
         side.addView(help);
         LinearLayout actions=new LinearLayout(owner);
@@ -148,9 +156,12 @@ final class ConnectPairing implements ConnectServer.Listener {
         cancel.setOnClickListener(v->d.dismiss());
         actions.addView(cancel);
         if(server.remembered()){
-            TextView stop=button("Afbryd alle",unit);
-            stop.setOnClickListener(v->{stop();toast("Forbindelser afbrudt");});
-            actions.addView(stop);
+            TextView manage=button("Administrer enheder",unit);
+            manage.setOnClickListener(v->{
+                server.cancelInvite();
+                manageDevices(d,unit);
+            });
+            actions.addView(manage);
         }
         d.setContentView(row);
         d.setOnDismissListener(ignored->{
@@ -164,6 +175,37 @@ final class ConnectPairing implements ConnectServer.Listener {
         d.show();
         cancel.requestFocus();
         ui.postDelayed(()->{if(dialog==d && d.isShowing()){d.dismiss();toast("Åbn Connect igen for en ny kode.");}},120000);
+    }
+    private void manageDevices(Dialog d,int unit){
+        LinearLayout list=new LinearLayout(owner);
+        list.setOrientation(LinearLayout.VERTICAL);
+        list.setGravity(Gravity.CENTER);
+        list.setBackgroundColor(0xff080e17);
+        list.addView(label("Gemte enheder",6*unit,0xff61eed2));
+        list.addView(label("Vælg en spiller for at fjerne parringen.",3*unit,Color.WHITE));
+        TextView back=button("Tilbage",unit);
+        back.setOnClickListener(v->d.dismiss());
+        list.addView(back);
+        for(int i=0;i<4;i++){
+            if(!server.paired(i))continue;
+            int slot=i;
+            String name="Spiller "+(slot+1);
+            TextView remove=button(name+(server.connected(i)?"   •   Tilsluttet":"   •   Offline"),unit);
+            remove.setOnClickListener(v->{
+                if(!remove.isSelected()){
+                    remove.setSelected(true);
+                    remove.setText("Tryk OK igen for at fjerne "+name);
+                    return;
+                }
+                ConnectServer current=server;
+                worker.execute(()->current.forget(slot));
+                d.dismiss();
+                toast(name+" er fjernet");
+            });
+            list.addView(remove);
+        }
+        d.setContentView(list);
+        back.requestFocus();
     }
     private TextView button(String title,int unit){
         TextView t=label(title,4*unit,Color.WHITE);
@@ -193,12 +235,11 @@ final class ConnectPairing implements ConnectServer.Listener {
         });
     }
     void stop(){
-        sleeping=null;
+        opening=false;
         generation++;
-        ConnectServer old=server;
         server=null;
         if(dialog!=null){dialog.dismiss();dialog=null;}
-        if(old!=null)worker.execute(old::stop);
+        worker.execute(()->{if(running!=null){running.stop();running=null;}});
     }
     void destroy(){stop();ui.removeCallbacksAndMessages(null);worker.shutdown();}
 }

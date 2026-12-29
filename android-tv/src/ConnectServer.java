@@ -18,7 +18,12 @@ final class ConnectServer extends NanoWSD {
     private final SecureRandom rng=new SecureRandom();
     private final Pad[] pads=new Pad[4];
     private final String[] resume=new String[4];
-    private final long[] until=new long[4];
+    interface Devices {
+        String read(int slot);
+        void save(int slot,String key);
+    }
+    private final Devices devices;
+    static final int PORT=41783;
     private String invite;
     private long expiry;
     volatile String mode="menu";
@@ -43,11 +48,10 @@ final class ConnectServer extends NanoWSD {
         rng.nextBytes(bytes);
         return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
-    ConnectServer(String host,String page,Listener listener){
-        this(host,page,listener,0);
-    }
-    private ConnectServer(String host,String page,Listener listener,int port){
-        super(host,port);
+    ConnectServer(String host,String page,Listener listener,Devices devices){
+        super(host,PORT);
+        this.devices=devices;
+        for(int i=0;i<4;i++)resume[i]=devices.read(i);
         this.host=host;
         this.page=page;
         this.listener=listener;
@@ -58,20 +62,22 @@ final class ConnectServer extends NanoWSD {
             }
         });
     }
-    synchronized boolean remembered(){
-        for(int i=0;i<4;i++)if(pads[i]!=null || until[i]>now())return true;
-        return false;
-    }
-    synchronized ConnectServer snapshot(){
-        if(!remembered())return null;
-        ConnectServer copy=new ConnectServer(host,page,listener,getListeningPort());
-        for(int i=0;i<4;i++){
-            copy.resume[i]=resume[i];
-            copy.until[i]=pads[i]==null?until[i]:now()+1800000;
+    synchronized boolean remembered(){return count()>0;}
+    synchronized boolean paired(int i){return resume[i]!=null;}
+    synchronized boolean connected(int i){return pads[i]!=null;}
+    void forget(int i){
+        Pad old;
+        synchronized(this){
+            devices.save(i,null);
+            resume[i]=null;
+            old=pads[i];
+            pads[i]=null;
         }
-        copy.quiz=quiz;
-        copy.mode=mode;
-        return copy;
+        if(old!=null){
+            listener.input(this,i+1,"release");
+            try{old.send("forgotten");old.close(CloseCode.NormalClosure,"Removed",false);}
+            catch(IOException ignored){}
+        }
     }
     private String address(){return host+":"+getListeningPort();}
     synchronized String invite(){
@@ -82,16 +88,15 @@ final class ConnectServer extends NanoWSD {
     synchronized void cancelInvite(){invite=null;}
     synchronized int count(){
         int n=0;
-        for(Pad pad:pads)if(pad!=null)n++;
+        for(String key:resume)if(key!=null)n++;
         return n;
     }
     private int slot(String code){
         long time=now();
         for(int i=0;i<pads.length;i++)
-            if(code.equals(resume[i]) && (pads[i]!=null || until[i]>time))return i;
+            if(code.equals(resume[i]))return i;
         if(!code.equals(invite)||time>=expiry)return -1;
-        for(int i=0;i<pads.length;i++)if(pads[i]==null && until[i]<=time)return i;
-        for(int i=0;i<pads.length;i++)if(pads[i]==null)return i;
+        for(int i=0;i<pads.length;i++)if(resume[i]==null)return i;
         return -1;
     }
     @Override public Response serve(IHTTPSession request){
@@ -136,6 +141,7 @@ final class ConnectServer extends NanoWSD {
             String code=getHandshakeRequest().getUri().substring(5);
             String key="";
             boolean pairing=false;
+            Pad previous=null;
             synchronized(ConnectServer.this){
                 index=slot(code);
                 if(index>=0){
@@ -143,12 +149,19 @@ final class ConnectServer extends NanoWSD {
                     if(pairing){
                         invite=null;
                         resume[index]=secret();
+                        devices.save(index,resume[index]);
                     }
                     key=resume[index];
+                    previous=pads[index];
                     pads[index]=this;
                 }
             }
             try{
+                if(previous!=null){
+                    listener.input(ConnectServer.this,index+1,"release");
+                    try{previous.send("replaced");previous.close(CloseCode.NormalClosure,"Replaced",false);}
+                    catch(IOException ignored){}
+                }
                 if(index<0){close(CloseCode.NormalClosure,"Expired",false);return;}
                 send("ready "+(index+1)+" "+key+" "+mode);
                 synchronized(this){ready=true;syncQuiz();}
@@ -159,7 +172,6 @@ final class ConnectServer extends NanoWSD {
             synchronized(ConnectServer.this){
                 if(index>=0&&pads[index]==this){
                     pads[index]=null;
-                    until[index]=now()+1800000;
                     listener.input(ConnectServer.this,index+1,"release");
                 }
             }
