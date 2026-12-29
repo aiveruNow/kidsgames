@@ -29,7 +29,13 @@ const videoList=(()=>{
  const columns=5;
  function key(e){
    if(!panel)return false;
-   const entries=Array.from(panel.querySelectorAll('button'));
+   const back=panel.querySelector('.video-back');
+   const entries=Array.from(panel.querySelectorAll('button:not(.video-back)'));
+   if(document.activeElement===back){
+     if(['Enter','Select',' '].includes(e.key)&&!e.repeat)close();
+     if(e.key==='ArrowDown')entries[Number(back.dataset.from)||0]?.focus();
+     return true;
+   }
    const i=entries.indexOf(document.activeElement);
    if(i<0){entries[0]?.focus();return true}
    if(['Enter','Select',' '].includes(e.key)){
@@ -40,7 +46,10 @@ const videoList=(()=>{
    let next=i;
    if(e.key==='ArrowLeft' && col>0)next--;
    if(e.key==='ArrowRight' && col<columns-1 && i+1<entries.length)next++;
-   if(e.key==='ArrowUp' && i>=columns)next-=columns;
+   if(e.key==='ArrowUp'){
+     if(i<columns){back.dataset.from=i;back.focus();return true}
+     next-=columns;
+   }
    if(e.key==='ArrowDown' && i-col+columns<entries.length)
      next=Math.min(i+columns,entries.length-1);
    if(next!==i)entries[next].focus();
@@ -53,14 +62,29 @@ const videoList=(()=>{
    panel.setAttribute('role','dialog');
    panel.setAttribute('aria-modal','true');
    panel.setAttribute('aria-label',source.section);
+   panel.innerHTML=`
+     <svg class="video-sky" viewBox="0 0 1200 240" aria-hidden="true">
+       <circle cx="858" cy="127" r="77" fill="#ffda91" opacity=".14"/>
+       <circle cx="858" cy="127" r="58" fill="#ffe5ae"/>
+       <path fill="#327975" d="M470 213L700 115 810 166 967 92 1200 173V240H470Z"/>
+       <path fill="#145551" d="M405 240L686 142 795 182 912 137 975 156 1200 80V240Z"/>
+       <g fill="#09242c"><use href="#palm" transform="translate(1035 98) rotate(12) scale(1.25)"/><use href="#palm" transform="translate(657 115) rotate(-8) scale(.8)"/>
+       <use href="#bird" transform="translate(755 84) rotate(-8) scale(.65)"/><use href="#bird" transform="translate(789 65) scale(.42)"/></g>
+       <use href="#crown" fill="#061822" transform="translate(1210 70) scale(1.2)"/>
+     </svg>
+     <header><button class="video-back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M11 4L3 12l8 8M3 12h18"/></svg>Tilbage</button></header>
+     <h2></h2>`;
+   panel.querySelector('header').prepend(document.querySelector('main .brand').cloneNode(true));
+   panel.querySelector('h2').textContent=source.section;
+   const back=panel.querySelector('.video-back');
+   back.onclick=close;
    const list=document.createElement('div');
    list.className='video-entries';
    list.style.setProperty('--columns',columns);
    panel.append(list);
    document.querySelector('main').inert=true;
    document.body.append(panel);
-   panel.tabIndex=-1;
-   panel.focus();
+   back.focus();
    list.setAttribute('aria-busy','true');
    request=new AbortController();
    const signal=request.signal;
@@ -77,7 +101,11 @@ const videoList=(()=>{
        btn.setAttribute('aria-label',video.title);
        const img=new Image();
        img.alt='';
-       btn.append(img);
+       btn.className='tile';
+       const cover=document.createElement('span');
+       cover.className='cover';
+       cover.append(img);
+       btn.append(cover);
        img.onerror=()=>btn.replaceChildren(videoCover());
        img.src='https://i.ytimg.com/vi/'+video.id+'/mqdefault.jpg';
        btn.onfocus=()=>previous.set(source.channel,video.id);
