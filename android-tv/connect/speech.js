@@ -19,6 +19,11 @@ window.kuttiSpeech=(()=>{
  document.querySelector('.controls').before(box);
  const button=box.querySelector('button'),label=button.querySelector('span'),lang=box.querySelector('select'),out=box.querySelector('output');
  const API=window.SpeechRecognition||window.webkitSpeechRecognition;
+ const ua=navigator.userAgent;
+ const ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ const browser=ios&&[['GSA/','Google'],['CriOS/','Chrome'],['FxiOS/','Firefox'],['EdgiOS/','Edge']].find(([tag])=>ua.includes(tag))?.[1];
+ const micHelp=browser?'Indstillinger → Apps → '+browser+' → Mikrofon. Genindlæs siden.'
+  :ios?'Tjek mikrofonadgang for den åbne browser og for dette websted.':'Tjek mikrofonadgang i browseren og på enheden.';
  let active,round,timer,checking,granted=false;
  function idle(){
   label.textContent=granted?'Sig Vanakkam':'Aktivér mikrofon';
@@ -48,7 +53,7 @@ window.kuttiSpeech=(()=>{
   out.textContent='Venter på mikrofonadgang …';
   timer=setTimeout(()=>{
    if(checking!==request)return;
-   stop();out.textContent='Intet svar. Tjek mikrofon under Safaris webstedsindstillinger.';emit(4);
+   stop();out.textContent='Intet svar. '+micHelp;emit(4);
   },20000);
   try{
    if(!navigator.mediaDevices?.getUserMedia)throw Error();
@@ -66,7 +71,7 @@ window.kuttiSpeech=(()=>{
   }catch(error){
    if(checking!==request)return;
    stop();emit(4);
-   out.textContent=error.name==='NotAllowedError'?'Mikrofon afvist. Vælg Spørg i Safaris webstedsindstillinger.':'Kan ikke åbne mikrofonen. Luk andre lydapps og prøv i Safari.';
+   out.textContent=error.name==='NotAllowedError'?'Mikrofon afvist. '+micHelp:'Kan ikke åbne mikrofonen. Luk andre lydapps og prøv i Safari.';
   }
  }
  button.onclick=()=>{
@@ -101,7 +106,7 @@ window.kuttiSpeech=(()=>{
    rec.onerror=e=>{
     if(e.error==='no-speech')return finish(3,'Jeg hørte ikke noget. Prøv igen.');
     const errors={
-     'not-allowed':'Talegenkendelse afvist. Tjek tilladelserne i Safari.',
+     'not-allowed':'Talegenkendelse afvist. Tjek browserens tilladelser.',
      'service-not-allowed':'Taletjenesten er blokeret. Prøv direkte i Safari.',
      'language-not-supported':'Denne variant understøttes ikke. Prøv den anden.',
      'audio-capture':'Mikrofonen kunne ikke startes igen. Tryk for at teste.',
