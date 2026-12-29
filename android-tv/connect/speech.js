@@ -5,7 +5,7 @@ window.kuttiSpeech=(()=>{
  box.innerHTML=`<style>
  body.van{background:#201b50 url(../games/vanakkam/sky.svg) center/100% 100%}
  .van main{max-width:none;position:relative;padding:0;gap:0}
- .van main>header,.van #banner,.van #tools,.van #hint{display:none!important}
+ .van #banner,.van #tools,.van #hint{display:none!important}
  .van footer{position:absolute;top:max(14px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));z-index:2}
  .van footer button[data-key]{background:transparent;color:#eeeaff;font:700 16px system-ui;border:none;box-shadow:none;padding:12px}
  #speech{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:5dvh 4vw 0}
@@ -27,7 +27,7 @@ window.kuttiSpeech=(()=>{
  #speech[data-v=win] output{color:#fff092}
  @keyframes vp{50%{transform:translateY(-2vh) rotate(12deg) scale(1.15)}}
  @keyframes vw{25%,75%{transform:rotate(-12deg)}50%{transform:rotate(12deg)}}
- @media(orientation:landscape){#speech{display:grid;grid-template-columns:1fr 1fr;padding:0 8vw;align-content:center}#speech img{height:30dvh}#speech h2{font-size:min(5vw,9dvh)}#speech p{font-size:5dvh}#speak{width:min(23vw,42dvh);margin:0 auto}#speech output{grid-column:span 2;margin:9dvh auto 0;min-height:1.4em;font-size:min(4vw,5dvh)}}
+ @media(orientation:landscape){#speech{display:grid;grid-template-columns:1fr 1fr;padding:52px 8vw 0;align-content:center}#speech img{height:26dvh}#speech h2{font-size:min(5vw,9dvh)}#speech p{font-size:5dvh}#speak{width:min(23vw,42dvh);margin:0 auto}#speech output{grid-column:span 2;margin:5dvh auto 0;min-height:1.4em;font-size:min(4vw,5dvh)}}
  @media(prefers-reduced-motion:reduce){#speech img{animation:none!important}}
  </style>
  <div><img src="../games/vanakkam/star.svg" alt=""><h2 lang="ta">வணக்கம்</h2><p>Vanakkam · Hej</p></div>

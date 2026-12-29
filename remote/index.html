@@ -171,6 +171,28 @@ body[data-theme=jungle]{background:radial-gradient(ellipse at 50% 55%,#398e6166,
  #tiles[data-kind=gems] button{font-size:10dvh}
 }
 
+
+/* Compact game bar shares the main controller's player indicator. */
+:is(.inkGame,.van) main>header{position:fixed;inset:max(6px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) auto max(12px,env(safe-area-inset-left));height:46px;z-index:3;padding-left:104px;gap:4px;border-bottom:1px solid #ffffff20}
+:is(.inkGame,.van) main>footer{position:fixed;top:max(6px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));z-index:4}
+:is(.inkGame,.van) main footer button[data-key]{padding:0 6px;min-height:44px;font-size:15px}
+:is(.inkGame,.van) #install{gap:5px;margin:auto}
+:is(.inkGame,.van) #install img{width:24px}
+:is(.inkGame,.van) #install b{font-size:17px}
+:is(.inkGame,.van) #install svg{display:none}
+:is(.inkGame,.van) #status{min-width:104px;max-width:38%;font-size:13px;color:#75ffe1}
+@media(max-width:370px){:is(.inkGame,.van) #install b{display:none}}
+#lost{background:#020a19b8;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
+#lost article{padding:24px;border-radius:26px;background:linear-gradient(145deg,#193952,#0a1a2e);border:1px solid #ffffff29;box-shadow:0 18px 64px #01051966;animation:kpEnter .2s ease-out}
+#lost p{margin:10px auto 0;font-size:16px}
+#lost small{line-height:1.4;font-size:13px}
+#lost .signal{display:none}
+#lost.busy .signal{display:grid;place-items:center;position:relative;width:58px;height:58px;margin:0 auto 15px;color:#61eed2}
+.signal:before{content:'';position:absolute;inset:0;border:3px solid #61eed229;border-top-color:currentColor;border-radius:50%;animation:kpSpin 1s linear infinite}
+#lost.brief :is(button,small){display:none}
+@keyframes kpSpin{to{transform:rotate(360deg)}}
+@keyframes kpEnter{from{transform:scale(.96);opacity:0}}
+@media(prefers-reduced-motion:reduce){#lost article,.signal:before{animation:none}}
 </style>
 <div id="splash" aria-hidden="true"><img src="./remote-192.png" alt=""><strong>Kutti<span>Play</span> Remote</strong></div>
 <dialog id="instructions">
@@ -249,6 +271,7 @@ body[data-theme=jungle]{background:radial-gradient(ellipse at 50% 55%,#398e6166,
 </main>
 <section id="lost" hidden role="dialog" aria-modal="true" aria-labelledby="lostTitle">
 <article>
+<div class="signal" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="2" y="4" width="20" height="14" rx="3"/><path d="M8 21h8m-4-3v3"/></svg></div>
 <h2 id="lostTitle">Forbindelsen er afbrudt</h2>
 <p id="guide" role="status">Åbn KuttiPlay på TV’et, og brug samme Wi-Fi.</p>
 <button id="retry">Find mit TV igen</button>
@@ -10746,7 +10769,7 @@ window.kuttiSpeech=(()=>{
  box.innerHTML=`<style>
  body.van{background:#201b50 url(../games/vanakkam/sky.svg) center/100% 100%}
  .van main{max-width:none;position:relative;padding:0;gap:0}
- .van main>header,.van #banner,.van #tools,.van #hint{display:none!important}
+ .van #banner,.van #tools,.van #hint{display:none!important}
  .van footer{position:absolute;top:max(14px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));z-index:2}
  .van footer button[data-key]{background:transparent;color:#eeeaff;font:700 16px system-ui;border:none;box-shadow:none;padding:12px}
  #speech{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:5dvh 4vw 0}
@@ -10768,7 +10791,7 @@ window.kuttiSpeech=(()=>{
  #speech[data-v=win] output{color:#fff092}
  @keyframes vp{50%{transform:translateY(-2vh) rotate(12deg) scale(1.15)}}
  @keyframes vw{25%,75%{transform:rotate(-12deg)}50%{transform:rotate(12deg)}}
- @media(orientation:landscape){#speech{display:grid;grid-template-columns:1fr 1fr;padding:0 8vw;align-content:center}#speech img{height:30dvh}#speech h2{font-size:min(5vw,9dvh)}#speech p{font-size:5dvh}#speak{width:min(23vw,42dvh);margin:0 auto}#speech output{grid-column:span 2;margin:9dvh auto 0;min-height:1.4em;font-size:min(4vw,5dvh)}}
+ @media(orientation:landscape){#speech{display:grid;grid-template-columns:1fr 1fr;padding:52px 8vw 0;align-content:center}#speech img{height:26dvh}#speech h2{font-size:min(5vw,9dvh)}#speech p{font-size:5dvh}#speak{width:min(23vw,42dvh);margin:0 auto}#speech output{grid-column:span 2;margin:5dvh auto 0;min-height:1.4em;font-size:min(4vw,5dvh)}}
  @media(prefers-reduced-motion:reduce){#speech img{animation:none!important}}
  </style>
  <div><img src="../games/vanakkam/star.svg" alt=""><h2 lang="ta">வணக்கம்</h2><p>Vanakkam · Hej</p></div>
@@ -10943,7 +10966,7 @@ window.kuttiDraw=(()=>{
  box.innerHTML=`<style>
  body.inkGame{background:#073b3e radial-gradient(ellipse at top,#126362,transparent 70%)}
  .inkGame main{align-items:center;padding-top:max(12px,env(safe-area-inset-top))}
- .inkGame main>header,.inkGame #banner,.inkGame #tools,.inkGame #hint{display:none!important}
+ .inkGame #banner,.inkGame #tools,.inkGame #hint{display:none!important}
  .inkGame footer{position:absolute;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left))}
  .inkGame footer button[data-key]{background:none;border:none;box-shadow:none;padding:10px;font-size:16px}
  #sketch{height:100%;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2dvh;padding-top:42px}
@@ -10955,7 +10978,7 @@ window.kuttiDraw=(()=>{
  #sketch output{font-size:clamp(17px,4.6vw,24px);text-align:center;color:#fff4ba}
  #sketch .wipe{border:1px solid #ffffff44;min-width:145px}
  @media(max-height:600px) and (orientation:portrait){#sketch canvas{width:49dvh}#sketch button{padding:9px 18px}}
- @media(orientation:landscape){#sketch{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,auto);justify-items:center;align-content:center;padding:0;gap:2vh}#sketch canvas{grid-area:1/2/4/3;width:min(43vw,79dvh)}#sketch button{padding:10px 14px;font-size:16px}#sketch output{font-size:18px}}
+ @media(orientation:landscape){#sketch{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,auto);justify-items:center;align-content:center;padding:48px 0 0;gap:2vh}#sketch canvas{grid-area:1/2/4/3;width:min(43vw,calc(100dvh - 78px))}#sketch button{padding:10px 14px;font-size:16px}#sketch output{font-size:18px}}
  </style>
  <nav aria-label="Vælg tegn"><button aria-pressed="true">Tal</button><button aria-pressed="false">Bogstaver</button></nav>
  <canvas width="720" height="720" aria-label="Skrivefelt"></canvas>
@@ -11240,19 +11263,37 @@ const remote=(()=>{
 
 const mode=remote.mode;
 mode('menu');
+let revealTimer;
+function connectionPanel(busy,title,message){
+ const panel=el('lost');
+ const starting=busy&&!panel.classList.contains('busy');
+ panel.hidden=!title;
+ document.querySelector('main').inert=!!title;
+ panel.classList.toggle('busy',busy);
+ if(!busy||starting){
+  clearTimeout(revealTimer);
+  panel.classList.toggle('brief',starting);
+  if(starting)revealTimer=setTimeout(()=>panel.classList.remove('brief'),5500);
+ }
+ if(title){
+  el('lostTitle').textContent=title;
+  el('guide').textContent=message;
+  el('status').textContent=busy?'Forbinder …':'Ikke forbundet';
+ }
+}
+function searching(){
+ connectionPanel(true,attempts?'Finder TV’et igen …':'Forbinder til TV’et …',
+  navigator.onLine===false?'Tjek Wi-Fi på mobilen. Vi prøver igen automatisk.':'Hold KuttiPlay åben på TV’et. Vi prøver automatisk igen.');
+}
 function connect(){
  clearTimeout(timer);
  clearInterval(pulse);
  if(document.hidden||paused)return;
  if(!token||!/^[-_a-zA-Z0-9]{24}$/.test(token)){
-  el('lostTitle').textContent='Forbind til dit TV';
-  el('status').textContent='Scan en ny QR-kode på TV’et';
-  el('lost').hidden=false;
-  el('guide').textContent='Vælg Connect på TV’et, og scan koden for at gemme denne enhed.';
+  connectionPanel(false,'Forbind til dit TV','Vælg Connect på TV’et, og scan koden for at gemme denne enhed.');
   return;
  }
- el('status').textContent='Forbinder …';
- if(!el('lost').hidden)el('guide').textContent='Åbn KuttiPlay på dit TV. Vi prøver automatisk igen på samme Wi-Fi.';
+ searching();
  const ws=connectRTC(token);
  socket=ws;
  lastSeen=Date.now();
@@ -11281,14 +11322,12 @@ function connect(){
     try{localStorage.removeItem(storageKey)}catch{}
    }
    suspend();
-   el('lost').hidden=false;
-   el('guide').textContent=token?'Fjernbetjeningen er åben i en anden fane.':'TV’et har fjernet parringen. Scan en ny kode for at forbinde igen.';
+   connectionPanel(false,'Forbindelsen er afbrudt',token?'Fjernbetjeningen er åben i en anden fane.':'TV’et har fjernet parringen. Scan en ny kode for at forbinde igen.');
    return;
   }
   if(type==='ready'){
    attempts=0;
-   el('lost').hidden=true;
-   el('lostTitle').textContent='Forbindelsen er afbrudt';
+   connectionPanel(false);
    token=key;
    invitation='';
    let saved=false;
@@ -11315,12 +11354,14 @@ function connect(){
   el('status').textContent='Forbinder igen …';
   socket=null;
   if(invitation){token=invitation;invitation=''}
-  if(paused){el('lost').hidden=false;return}
-  if(++attempts>=2)el('lost').hidden=false;
+  if(paused){connectionPanel(false,'Forbind til dit TV',el('guide').textContent);return}
+  attempts++;
+  searching();
   timer=setTimeout(connect,Math.min(5000,500*attempts));
  };
 }
 function findTV(){
+ connectionPanel(false);
  paused=false;
  suspend();
  attempts=0;
@@ -11334,10 +11375,14 @@ window.addEventListener('hashchange',()=>{
  token=next;invitation=''
  findTV();
 });
+window.addEventListener('offline',()=>{
+ if(!paused&&token){suspend();attempts=1;connect()}
+});
 window.addEventListener('online',()=>{if(!paused&&!document.body.classList.contains('online'))findTV()});
 el('scan').onclick=()=>{
  suspend();
  paused=true;
+ connectionPanel(false,'Scan en ny QR-kode','Vælg Connect på TV’et, og tag et billede af koden.');
  el('photo').value='';
  el('photo').click();
 };

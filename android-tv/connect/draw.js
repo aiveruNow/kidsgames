@@ -106,7 +106,7 @@ window.kuttiDraw=(()=>{
  box.innerHTML=`<style>
  body.inkGame{background:#073b3e radial-gradient(ellipse at top,#126362,transparent 70%)}
  .inkGame main{align-items:center;padding-top:max(12px,env(safe-area-inset-top))}
- .inkGame main>header,.inkGame #banner,.inkGame #tools,.inkGame #hint{display:none!important}
+ .inkGame #banner,.inkGame #tools,.inkGame #hint{display:none!important}
  .inkGame footer{position:absolute;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left))}
  .inkGame footer button[data-key]{background:none;border:none;box-shadow:none;padding:10px;font-size:16px}
  #sketch{height:100%;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2dvh;padding-top:42px}
@@ -118,7 +118,7 @@ window.kuttiDraw=(()=>{
  #sketch output{font-size:clamp(17px,4.6vw,24px);text-align:center;color:#fff4ba}
  #sketch .wipe{border:1px solid #ffffff44;min-width:145px}
  @media(max-height:600px) and (orientation:portrait){#sketch canvas{width:49dvh}#sketch button{padding:9px 18px}}
- @media(orientation:landscape){#sketch{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,auto);justify-items:center;align-content:center;padding:0;gap:2vh}#sketch canvas{grid-area:1/2/4/3;width:min(43vw,79dvh)}#sketch button{padding:10px 14px;font-size:16px}#sketch output{font-size:18px}}
+ @media(orientation:landscape){#sketch{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,auto);justify-items:center;align-content:center;padding:48px 0 0;gap:2vh}#sketch canvas{grid-area:1/2/4/3;width:min(43vw,calc(100dvh - 78px))}#sketch button{padding:10px 14px;font-size:16px}#sketch output{font-size:18px}}
  </style>
  <nav aria-label="Vælg tegn"><button aria-pressed="true">Tal</button><button aria-pressed="false">Bogstaver</button></nav>
  <canvas width="720" height="720" aria-label="Skrivefelt"></canvas>

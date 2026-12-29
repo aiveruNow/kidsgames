@@ -19,7 +19,6 @@ for old,new in [
     ("!standalone&&saved&&location.pathname==='/'","!standalone&&saved"),
     ("url.protocol!=='http:'||url.hostname!==location.hostname||!url.port||","url.origin!==location.origin||"),
     ("url.pathname!=='/'","url.pathname!==location.pathname"),
-    ("if(++attempts>=2)","if(paused){el('lost').hidden=false;return}\n  if(++attempts>=2)"),
     ("if(!token){token=invitation;invitation=''}","if(invitation){token=invitation;invitation=''}"),
     ("if(token&&!paused)invitation=next;\n else {token=next;invitation=''}","token=next;invitation=''")
 ]:
