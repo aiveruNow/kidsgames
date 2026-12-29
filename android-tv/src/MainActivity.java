@@ -92,26 +92,18 @@ public final class MainActivity extends Activity {
     @Override protected void onNewIntent(android.content.Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
-        if(intent.getBooleanExtra("consoleHome",false) || intent.hasCategory(android.content.Intent.CATEGORY_HOME)){
+        if(intent.hasCategory(android.content.Intent.CATEGORY_HOME)){
             lastGame="";
             home();
         }
     }
     private void consoleSettings() {
-        android.content.SharedPreferences prefs=getSharedPreferences("console",MODE_PRIVATE);
-        boolean enabled=prefs.getBoolean("enabled",false);
-        new UpdateDialog(this).heading("KuttiPlay konsoltilstand").icon("⌂")
-            .message(enabled?"Konsoltilstand: TIL. Android-tjenesten skal også være aktiveret.":"Konsoltilstand: FRA. Åbn KuttiPlay automatisk, når Googles startskærm vises. Ingen skærmtekst læses.")
+        new UpdateDialog(this).heading("Indstillinger")
+            .message("Vælg KuttiPlay som startapp, hvis TV'et tillader det.")
             .vertical()
-            .positive(enabled?"Slå konsoltilstand fra":"Slå konsoltilstand til",(dialog,i)->{
-                prefs.edit().putBoolean("enabled",!enabled).apply();
-                if(!enabled)openSettings(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS);
-                else consoleSettings();
-            })
-            .negative("Tilgængelighedsindstillinger",(dialog,i)->openSettings(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            .positive("Vælg startapp",(dialog,i)->openSettings(android.provider.Settings.ACTION_HOME_SETTINGS))
             .negative("Android-indstillinger",(dialog,i)->openSettings(android.provider.Settings.ACTION_SETTINGS))
             .negative("Tilbage til Google TV",(dialog,i)->{
-                prefs.edit().putBoolean("enabled",false).apply();
                 android.content.Intent google=new android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_HOME).setPackage("com.google.android.apps.tv.launcherx");
                 try{startActivity(google);}catch(android.content.ActivityNotFoundException e){openSettings(android.provider.Settings.ACTION_HOME_SETTINGS);}
             })
