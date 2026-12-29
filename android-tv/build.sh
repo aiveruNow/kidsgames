@@ -7,8 +7,7 @@ jar="$sdk/platforms/android-35/android.jar"
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 mkdir -p "$out"/{classes,res/drawable-nodpi,res/drawable-xhdpi,assets/games,assets/shared} android-tv/build
-cp icons/icon-192.png "$out/res/drawable-nodpi/icon.png"
-convert -size 320x180 xc:'#052b2b' icons/icon-192.png -geometry 96x96+112+10 -composite -font DejaVu-Sans-Bold -pointsize 26 -fill '#ffdf54' -gravity South -annotate +0+25 'Kidsgames TV' "$out/res/drawable-xhdpi/banner.png"
+python3 android-tv/tools/brand.py "$out/res"
 # Only the host packer needs this jar. Android supplies org.json at runtime.
 json=${TV_JSON_JAR:-"$out/json.jar"}
 if [[ ! -e "$json" ]]; then

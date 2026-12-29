@@ -29,3 +29,7 @@ The host packer uses a checksum-pinned org.json jar. Set TV_JSON_JAR to an exist
 ## TV 0.8 — YouTube
 
 The optional videos array in tv/catalog.json takes a section label and a public YouTube channel ID. The TV requests the latest Atom feed on opening the launcher, shows up to 15 items and loads thumbnails from i.ytimg.com. Content is not pre-reviewed. Only IDs returned by the configured channel feed may launch the separate online WebView. No video files are distributed. Offline games remain available. 0.7 clients ignore the row. The embedded player page in android-tv/player is packaged with Android. Set the Google child-directed designation for the application (https://support.google.com/policies/answer/9664901). Check playback, pausing and Back on actual TV hardware before distribution.
+
+## TV 0.9 — KuttiPlay
+
+The launcher icon and banner are built from the inline brand vector in tv/home/index.html using Python 3, librsvg-2 and ImageMagick. The Android package name, WebView origin and GitHub repository remain stable for in-place upgrades. Keep using the original signing key. The startup animation plays on a fresh activity, respects reduced motion and can be skipped with OK. It is not a splash delay or a video download.

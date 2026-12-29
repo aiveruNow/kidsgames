@@ -10,6 +10,7 @@ function openCategory(i,title){
  $('return').focus({preventScroll:true});
 }
 function closeCategory(){
+ if(window.skipKuttiIntro?.())return true;
  if(videoList.close())return true;
  if(shelf){
    shelf.panel.remove();

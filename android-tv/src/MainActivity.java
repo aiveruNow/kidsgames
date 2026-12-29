@@ -12,16 +12,18 @@ public final class MainActivity extends Activity {
     private static final String ORIGIN = "https://appassets.androidplatform.net/";
     private WebView game;
     private boolean inMenu;
+    private boolean firstLaunch;
     private final VideoFeed feed=new VideoFeed();
     private String lastGame="";
     private ContentStore store;
     private boolean busy;
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        firstLaunch=state==null;
         try {
-            store=new ContentStore(new File(getFilesDir(),"content-8"),getAssets().open("bundled.json"),
+            store=new ContentStore(new File(getFilesDir(),"content-9"),getAssets().open("bundled.json"),
                 ContentStore.read(getAssets().open(Catalog.FILE),Catalog.MAX_BYTES));
-        } catch(Exception e) { android.util.Log.w("Kidsgames","Using bundled content",e); }
+        } catch(Exception e) { android.util.Log.w("KuttiPlay","Using bundled content",e); }
         home();
     }
     @Override public void onWindowFocusChanged(boolean focused) {
@@ -75,7 +77,7 @@ public final class MainActivity extends Activity {
           }).open();
     }
     private void failed(UpdateDialog loading, Exception error) {
-        android.util.Log.w("Kidsgames","Update failed",error);
+        android.util.Log.w("KuttiPlay","Update failed",error);
         runOnUiThread(()->{
             busy=false;
             if(isFinishing() || isDestroyed()) return;
@@ -147,13 +149,14 @@ public final class MainActivity extends Activity {
     private void launch(String id) {
         if(store==null){notice("Kunne ikke åbne spilbiblioteket.");finish();return;}
         boolean menu=id==null;
-        String page=menu?Catalog.HOME+"?videos=1&last="+lastGame:store.route(id);
+        String page=menu?Catalog.HOME+"?videos=1&intro="+(firstLaunch?"1":"0")+"&last="+lastGame:store.route(id);
+        firstLaunch=false;
         if(page==null){notice("Spillet er ikke tilgængeligt.");return;}
         if(!menu)lastGame=id;
         dispose();
         inMenu = menu;
         WebView w = new WebView(this); game=w;
-        w.setBackgroundColor(0xff05222d);
+        w.setBackgroundColor(0xff080e17);
         WebSettings s=w.getSettings();
         s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true);
         s.setAllowContentAccess(false); s.setAllowFileAccess(false);
