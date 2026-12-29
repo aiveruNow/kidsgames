@@ -1,6 +1,6 @@
 # KuttiPlay TV 0.17
 
-Android TV 8+ with System WebView. The APK includes an offline snapshot. Install over a build signed with the same private key to retain progress. Keep that key outside the repository. This preview package is for testing.
+Android TV 8+ with System WebView. The APK includes an offline snapshot. Install over a build signed with the same private key to retain progress. This preview package is for testing.
 
 ## Add a game without rebuilding Android
 
@@ -22,9 +22,9 @@ Android TV 8+ with System WebView. The APK includes an offline snapshot. Install
 
 On Linux with JDK 17+, Android platform 35 and build-tools 35.0.0, ImageMagick, DejaVu Sans, curl and zip, set ANDROID_HOME and run from the project root
 
-    TV_DEBUG_STORE="$HOME/kidsgames-debug.jks" bash android-tv/build.sh
+    bash android-tv/build.sh
 
-The host packer uses a checksum-pinned org.json jar. Set TV_JSON_JAR to an existing copy for offline builds. Without TV_DEBUG_STORE a temporary key is generated. The script runs update tests before packaging android-tv/build/Kidsgames-TV.apk.
+The host packer uses a checksum-pinned org.json jar. Set TV_JSON_JAR to an existing copy for offline builds. Local and GitHub builds are signed with android-tv/signing/kuttiplay.jks, so they can update each other. Do not replace or delete that file, or installed apps must be uninstalled first. The key is public in this repository, so a matching signature does not prove who built an APK. Set TV_DEBUG_STORE to sign with another keystore (password `android`). The script runs update tests before packaging android-tv/build/Kidsgames-TV.apk.
 
 ## TV 0.8 — YouTube
 

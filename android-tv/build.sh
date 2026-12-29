@@ -37,11 +37,9 @@ java -m jdk.compiler/com.sun.tools.javac.Main -source 8 -target 8 -cp "$connectC
 "$bt/d8" --min-api 26 --lib "$jar" --output "$out" "$out"/classes/dk/kidsgames/tv/preview/*.class "${deps[@]}"
 (cd "$out" && zip -q app.apk classes.dex)
 "$bt/zipalign" -f 4 "$out/app.apk" "$out/aligned.apk"
-key=${TV_DEBUG_STORE:-"$out/debug.jks"}
-if [[ ! -f "$key" ]]; then
-  keytool -genkeypair -keystore "$key" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=Android Debug,O=Android,C=US"
-fi
+# One fixed key for every build, so Android accepts each APK as an update.
+key=${TV_DEBUG_STORE:-android-tv/signing/kuttiplay.jks}
 apk=android-tv/build/Kidsgames-TV.apk
 "$bt/apksigner" sign --ks "$key" --ks-pass pass:android --out "$apk" "$out/aligned.apk"
-"$bt/apksigner" verify --verbose "$apk"
+"$bt/apksigner" verify --verbose --print-certs "$apk"
 "$bt/aapt2" dump badging "$apk" | grep -E 'package:|leanback|launchable'
