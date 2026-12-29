@@ -20,6 +20,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      # Android only updates an installed app when the new APK has the same key.
+      # Stop here instead of producing an APK that forces an uninstall.
+      - name: Load signing key
+        env:
+          TV_KEYSTORE_BASE64: ${{ secrets.TV_KEYSTORE_BASE64 }}
+          TV_KEYSTORE_PASSWORD: ${{ secrets.TV_KEYSTORE_PASSWORD }}
+        run: bash android-tv/tools/ci-key.sh
       - name: Prepare Android SDK and graphics tools
         run: |
           echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
@@ -30,9 +37,14 @@ jobs:
             sudo apt-get install -y librsvg2-2 imagemagick fonts-dejavu-core
           fi
       - name: Build and verify APK
+        env:
+          TV_KEYSTORE_PASSWORD: ${{ secrets.TV_KEYSTORE_PASSWORD }}
         run: bash android-tv/build.sh
       - uses: actions/upload-artifact@v4
         with:
           name: Kidsgames-TV
           path: android-tv/build/Kidsgames-TV.apk
           if-no-files-found: error
+      - name: Remove signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/tv-signing.jks"

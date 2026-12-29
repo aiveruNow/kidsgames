@@ -26,6 +26,17 @@ On Linux with JDK 17+, Android platform 35 and build-tools 35.0.0, ImageMagick, 
 
 The host packer uses a checksum-pinned org.json jar. Set TV_JSON_JAR to an existing copy for offline builds. Without TV_DEBUG_STORE a temporary key is generated. The script runs update tests before packaging android-tv/build/Kidsgames-TV.apk.
 
+### Signing key in GitHub Actions
+
+The workflow signs with one fixed key from the repository secrets and stops with an error if it is missing or unreadable.
+
+| Secret | Value |
+| --- | --- |
+| TV_KEYSTORE_BASE64 | Required. The keystore file used for local builds (TV_DEBUG_STORE), base64 encoded. It must hold exactly one key. |
+| TV_KEYSTORE_PASSWORD | Only needed if the password is not the `android` default that build.sh uses. |
+
+Set TV_KEYSTORE_PASSWORD in the environment for local builds with another password too. The certificate SHA-256 is printed by every build and shown in the workflow summary. Builds with the same value can update each other. Keep a backup of the keystore outside the repository, as GitHub secrets cannot be read back.
+
 ## TV 0.8 — YouTube
 
 The optional videos array in tv/catalog.json takes a section label and a public YouTube channel ID. The TV requests the latest Atom feed on opening the launcher, shows up to 15 items and loads thumbnails from i.ytimg.com. Content is not pre-reviewed. Only IDs returned by the configured channel feed may launch the separate online WebView. No video files are distributed. Offline games remain available. 0.7 clients ignore the row. The embedded player page in android-tv/player is packaged with Android. Set the Google child-directed designation for the application (https://support.google.com/policies/answer/9664901). Check playback, pausing and Back on actual TV hardware before distribution.
