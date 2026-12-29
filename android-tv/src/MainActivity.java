@@ -125,6 +125,10 @@ public final class MainActivity extends Activity {
     private int version() throws android.content.pm.PackageManager.NameNotFoundException {
         return getPackageManager().getPackageInfo(getPackageName(),0).versionCode;
     }
+    private String versionName(){
+        try{return getPackageManager().getPackageInfo(getPackageName(),0).versionName;}
+        catch(android.content.pm.PackageManager.NameNotFoundException e){return "";}
+    }
     private String installAction(){return getPackageName()+".INSTALL";}
     private UpdateDialog installing;
     private volatile int installSession=-1;
@@ -202,14 +206,20 @@ public final class MainActivity extends Activity {
             .message("Ser efter en ny version af appen …").loading().open();
         new Thread(()->{
             AppUpdate found=null;
+            boolean failed=false;
             try{found=AppUpdate.check(version());}
-            catch(Exception e){android.util.Log.w("KuttiPlay","No app release found",e);}
+            catch(Exception e){failed=true;android.util.Log.w("KuttiPlay","App check failed",e);}
             AppUpdate update=found;
+            boolean unknown=failed;
             runOnUiThread(()->{
                 busy=false;
                 if(isFinishing() || isDestroyed())return;
                 loading.dismiss();
-                if(update==null){checkContent();return;}
+                if(update==null){
+                    if(unknown)notice("Kunne ikke tjekke, om der er en ny app. Prøv igen senere.");
+                    checkContent();
+                    return;
+                }
                 new UpdateDialog(this).heading("Ny version af KuttiPlay")
                     .message(Math.max(1,update.bytes/1048576)+" MB. Nye spil og menu følger med.\nDu beholder dine stjerner.")
                     .negative("Senere",(d,i)->checkContent()).positive("Installér",(d,i)->installApp(update)).open();
@@ -321,7 +331,7 @@ public final class MainActivity extends Activity {
     private void launch(String id) {
         if(store==null){notice("Kunne ikke åbne spilbiblioteket.");finish();return;}
         boolean menu=id==null;
-        String page=menu?Catalog.HOME+"?connect=1&videos=1&console=2&intro="+(firstLaunch?"1":"0")+"&last="+lastGame:store.route(id);
+        String page=menu?Catalog.HOME+"?connect=1&videos=1&console=2&intro="+(firstLaunch?"1":"0")+"&last="+lastGame+"&app="+versionName():store.route(id);
         firstLaunch=false;
         if(page==null){notice("Spillet er ikke tilgængeligt.");return;}
         if(!menu)lastGame=id;

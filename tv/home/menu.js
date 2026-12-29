@@ -46,6 +46,7 @@ const panel=(()=>{
  // Only TV apps with these settings routes ask for the extra tiles.
  if(params.get('console')!=='2')document.querySelectorAll('[data-setting]').forEach(b=>b.remove());
  const items=[...box.querySelectorAll('button')],columns=2;
+ if(/^[0-9.]{1,12}$/.test(params.get('app')||''))$('version').textContent='KuttiPlay '+params.get('app');
  let timer;
  const isOpen=()=>main.classList.contains('panel-open');
  function tick(){

@@ -21,6 +21,7 @@ const kuttiParty=(()=>{
  #party .go{display:flex;flex-direction:column;gap:14px;width:min(84vw,360px)}
  #party .go button{border:0;border-radius:100px;padding:18px 26px;font-size:clamp(19px,5.4vmin,27px);font-weight:800;color:#14202e;background:#fffdf4;box-shadow:0 6px #0003}
  #party .go button+button{background:#0000;color:var(--ink);box-shadow:inset 0 0 0 2px currentColor;padding:12px 22px;font-size:17px}
+ #party .even button+button{color:#14202e;background:#fffdf4;box-shadow:0 6px #0003;padding:18px 26px;font-size:clamp(19px,5.4vmin,27px)}
  @media(orientation:landscape) and (max-height:560px){
   #party{flex-flow:column wrap;align-content:center;column-gap:5vw}
   #party>img{width:46dvh;height:46dvh}
@@ -70,7 +71,7 @@ const kuttiParty=(()=>{
    box.append(grid);
   }
   if(Array.isArray(p.buttons)){
-   const row=document.createElement('div');row.className='go';
+   const row=document.createElement('div');row.className=p.even?'go even':'go';
    p.buttons.slice(0,2).forEach((label,i)=>{
     const b=document.createElement('button');b.textContent=String(label).slice(0,30);
     b.onclick=()=>press(round,90+i,true);row.append(b);
