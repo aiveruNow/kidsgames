@@ -14,19 +14,21 @@ window.kuttiSpeech=(()=>{
  </style>
  <output aria-live="polite"></output>
  <button id="speak" aria-pressed="false"><svg width="24" height="30" viewBox="0 0 24 30" aria-hidden="true"><rect x="7" y="1" width="10" height="17" rx="5" fill="currentColor"/><path d="M3 13a9 9 0 0 0 18 0m-9 9v6m-5 0h10" stroke="currentColor" fill="none" stroke-width="2.5" stroke-linecap="round"/></svg><span></span></button>
- <select aria-label="Tamilsk variant"><option value="ta-IN">Tamilsk · Indien</option><option value="ta-LK">Tamilsk · Sri Lanka</option><option value="da-DK">Dansk · test</option></select>
+ <select aria-label="Sprog til talegenkendelse"><option value="ta-IN">Tamilsk · Indien</option><option value="ta-LK">Tamilsk · Sri Lanka</option><option value="en-IN">Engelsk · Indien (test)</option><option value="da-DK">Dansk · test</option></select>
  <small>Din browser kan sende lyd til sin taletjeneste. KuttiPlay gemmer ingen optagelse.</small>`;
  document.querySelector('.controls').before(box);
  const button=box.querySelector('button'),label=button.querySelector('span'),lang=box.querySelector('select'),out=box.querySelector('output');
  const API=window.SpeechRecognition||window.webkitSpeechRecognition;
  const ua=navigator.userAgent;
  const ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ // iOS Dictation does not list Tamil. Try the Latin spelling for this word only.
+ if(ios)lang.value='en-IN';
  const browser=ios&&[['GSA/','Google'],['CriOS/','Chrome'],['FxiOS/','Firefox'],['EdgiOS/','Edge']].find(([tag])=>ua.includes(tag))?.[1];
  const micHelp=browser?'Indstillinger → Apps → '+browser+' → Mikrofon. Genindlæs siden.'
   :ios?'Tjek mikrofonadgang for den åbne browser og for dette websted.':'Tjek mikrofonadgang i browseren og på enheden.';
  let active,round,timer,checking,granted=false;
  const test=()=>lang.value==='da-DK';
- const readyText=()=>test()?'Sig “hej” for at teste tale på mobilen.':'Tryk og sig வணக்கம்';
+ const readyText=()=>test()?'Sig “hej” for at teste tale på mobilen.':lang.value==='en-IN'?'Sig Vanakkam. Vi tester ordet med engelsk talegenkendelse.':'Tryk og sig வணக்கம்';
  lang.onchange=()=>{idle();out.textContent=granted?readyText():'Tryk for at give adgang til mikrofonen.'};
  function idle(){
   label.textContent=granted?(test()?'Sig hej':'Sig Vanakkam'):'Aktivér mikrofon';
@@ -70,7 +72,7 @@ window.kuttiSpeech=(()=>{
     out.textContent='Mikrofon OK. Talegenkendelse mangler. Åbn linket i Safari.';
     button.disabled=true;emit(4);return;
    }
-   out.textContent=test()?readyText():'Mikrofon OK. Tryk på Sig Vanakkam.';
+   out.textContent=(test()||lang.value==='en-IN')?readyText():'Mikrofon OK. Tryk på Sig Vanakkam.';
   }catch(error){
    if(checking!==request)return;
    stop();emit(4);
@@ -105,14 +107,15 @@ window.kuttiSpeech=(()=>{
     const heard=String(result[0].transcript).trim().normalize('NFC');
     const word=heard.toLowerCase().replace(/[.,!?।…]+$/u,'').trim();
     if(diagnostic)return finish(0,'Dansk tale virker. Jeg hørte “'+heard.slice(0,32)+'”.');
-    if(word==='வணக்கம்'||word==='vanakkam'||word==='vaṇakkam')finish(1,'✓ Vanakkam!');
+    const latin=rec.lang==='en-IN'&&/^va[nṇ]ak[ -]?kam$/.test(word);
+    if(latin||word==='வணக்கம்'||word==='vanakkam'||word==='vaṇakkam')finish(1,'✓ Vanakkam!');
     else finish(2,'Jeg hørte “'+heard.slice(0,55)+'”. Prøv igen.');
    };
    rec.onerror=e=>{
     if(e.error==='no-speech')return finish(3,'Jeg hørte ikke noget. Prøv igen.');
     const errors={
      'not-allowed':'Talegenkendelse afvist. Tjek browserens tilladelser.',
-     'service-not-allowed':ios?'Taletjenesten afviste forsøget. Tjek Diktering og Siri.'+(diagnostic?'':' Prøv Dansk · test.'):'Taletjenesten er blokeret. Tjek browserens taleindstillinger.',
+     'service-not-allowed':ios&&lang.value.startsWith('ta-')?'Tamilsk tale er utilgængelig. Prøv Engelsk · Indien (test).':ios?'Taletjenesten afviste forsøget. Tjek Diktering og Siri.'+(diagnostic?'':' Prøv Dansk · test.'):'Taletjenesten er blokeret. Tjek browserens taleindstillinger.',
      'language-not-supported':'Denne variant understøttes ikke. Prøv den anden.',
      'audio-capture':'Mikrofonen kunne ikke startes igen. Tryk for at teste.',
      network:'Taletjenesten svarer ikke. Tjek internetforbindelsen.',
