@@ -3,6 +3,7 @@
 const kuttiInk=(()=>{
  const paths={
   0:['502011031728587997937050','5020030628598996938050','5020030628598996938050 1881'],
+  10:['0009 60403336598996938060','0009 62423436578796948262','022029 70504346597999939070'],
   1:['5059','235059','235059 2989','325059','3059'],
   2:['03112040515436191999','031130516336190999','0320508092850999','1321508092841889','1260809284581999','12407183853518396999'],
   3:['03214060717345859697792908','031140607274459597792908','0220507092834565959779591908','1090458496994918','113070938565849698794919'],
@@ -12,14 +13,17 @@ const kuttiInk=(()=>{
   7:['009029','109039 2565','00808249','00907839 2585'],
   8:['45230220407092458497795919072445','451302305080938545 450527295989978545','449270300214448697795929061444'],
   9:['9491703002143565849399','849270200214356583928749','9491703002143565849009'],
-  A:['095099 2585','094089 2676'],B:['09004061727435558597792909','0900507182732595976909','090060928454049495976909','0009 006081835404 0464967909'],
+  A:['095099 2585','094089 2676'],B:['092061724485976909','09004061727435558597792909','0900507182732595976909','090060928454049495976909','0009 006081835404 0464967909'],
   C:['92301207195998','917030120306295989'],D:['0900508193965909','0009 006092977909'],
-  E:['90000999 0474'],F:['900009 0474'],G:['9170301203072959899555'],H:['0009 9099 0494'],
-  I:['0090 5059 0999','5059'],J:['909689592907','1090 60683818'],K:['0009 900499'],
-  L:['000999'],M:['0900569099','0900458099'],N:['09009990'],O:['5020030628598996938050'],
+  E:['90000999 0474'],F:['900009 0474'],G:['9170301203072959899555'],H:['0009 9099 0494','2008 9069 0696','1009 9079 0393'],
+  I:['0090 5059 0999','5059'],J:['009097693907','00907388592907','909689592907','1090 60683818'],K:['0009 900499'],
+  L:['000999'],M:['0900569099','0900458099'],N:['09009990','09217990','09106990'],O:['5020030628598996938050'],
   P:['09007092846404'],Q:['5020030628598996938050 5599'],R:['09007092846404 4599'],
   S:['91703002143574859879591907','912003149597792908'],T:['0090 5059'],U:['00061839798990','000729699790'],
-  V:['005990'],W:['0029547990'],X:['0099 9009'],Y:['004590 4549'],Z:['00701999','00800898','00900999','00900999 2474']
+  Æ:['09404999 4090 1585','09204999 2090 0585','09505999 5090 2595'],
+  Ø:['5020030628598996938050 0990','42120406274776644342 0990','42130416276785745242 0990'],
+  Å:['094399 2686 3042605030','095299 2686 403152716040','094398 1787 304262705030'],
+  V:['005990','012990','007991'],W:['0029547990'],X:['0099 9009'],Y:['004590 4549','005590 5559','004490 4459'],Z:['00701999','00800898','00900999','00900999 2474']
  };
  function shape(strokes){
   const all=strokes.flat(),xs=all.map(p=>p[0]),ys=all.map(p=>p[1]);
@@ -76,8 +80,17 @@ const kuttiInk=(()=>{
  return (lines,letters)=>{
   const input=shape(lines);
   if(!input||!input.pts.length)return '?';
+  // A ten needs a separate leading stroke to avoid matching a single loop.
+  const splitTen=!letters&&lines.length>1&&lines.some((line,i)=>{
+   if(line.length<2)return false;
+   const xs=line.map(p=>p[0]),ys=line.map(p=>p[1]);
+   const right=Math.max(...xs),height=Math.max(...ys)-Math.min(...ys);
+   return right-Math.min(...xs)<height*.55&&lines.every((other,j)=>
+    i===j||other.every(([x])=>x>right));
+  });
   let best=.033,answer='?';
   for(const {letter,model} of templates){
+   if(letter==='10'&&!splitTen)continue;
    if((letter>='A')!==letters)continue;
    const score=.5*(cost(model.pts,input.pts)+cost(input.pts,model.pts))
     +.008*(input.aspect-model.aspect)**2
@@ -113,14 +126,14 @@ window.kuttiDraw=(()=>{
  document.querySelector('.controls').before(box);
  const canvas=box.querySelector('canvas'),ctx=canvas.getContext('2d'),out=box.querySelector('output');
  const modes=box.querySelectorAll('nav button');
- const symbols='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+ const symbols=[...'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ',null,null,null,'Æ','Ø','Å','10'];
  let round,letters=false,lines=[],timer,pointer,count;
  const emit=n=>{if(round&&document.body.classList.contains('online'))send('p'+round+':'+n)};
  function stop(){clearTimeout(timer);pointer=null}
  function reset(announce){
   stop();lines=[];count=0;ctx.clearRect(0,0,720,720);
   modes.forEach((b,i)=>b.setAttribute('aria-pressed',String(!!i===letters)));
-  out.textContent=letters?'Skriv ét stort bogstav':'Skriv ét tal fra 0 til 9';
+  out.textContent=letters?'Skriv et stort bogstav (A–Å)':'Skriv et tal fra 0 til 10';
   if(announce)emit(letters?37:36);
  }
  modes.forEach((b,i)=>b.onclick=()=>{letters=!!i;reset(true)});

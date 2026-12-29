@@ -9,7 +9,8 @@ body{margin:0;overflow:hidden;text-align:center;background:radial-gradient(ellip
 main{height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4vh}
 h1,p{margin:0}h1{font-size:6.4vh;letter-spacing:-.04em}span{color:#ffda66}
 figure{margin:0;display:grid;place-items:center;position:relative;width:52vh;height:52vh;border-radius:5vh;transform:rotate(-3deg);border:1vh solid #fffced;box-shadow:0 1.5vh #082e33;background:radial-gradient(#bed5ce .28vh,transparent .3vh) center/4vh 4vh,#fffced;color:#154759}
-b{font:900 36vh/1 system-ui,sans-serif}
+b{font:900 34vh/1 system-ui,sans-serif}
+b.wide{font-size:29vh}
 figure:before,figure:after{content:'✦';position:absolute;color:#ffda66;font-size:10vh;left:-15vh;top:3vh}
 figure:after{top:auto;bottom:2vh;left:auto;right:-14vh;font-size:7vh;color:#81ffdd}
 p{font-size:4.7vh;color:#b1ffed}
@@ -17,15 +18,16 @@ p{font-size:4.7vh;color:#b1ffed}
 @keyframes pop{0%{transform:scale(.6) rotate(-13deg);opacity:0}65%{transform:scale(1.09) rotate(4deg)}}
 @media(prefers-reduced-motion:reduce){.pop{animation:none}}
 </style>
-<main><h1>Skriv <span>og</span> gæt</h1><figure><b>?</b></figure><p role="status">Skriv ét tal på mobilen</p></main>
+<main><h1>Skriv <span>og</span> gæt</h1><figure><b>?</b></figure><p role="status">Skriv 0–10 på mobilen</p></main>
 <script>
-const round=Date.now(),symbols='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const round=Date.now(),symbols=[...'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ',null,null,null,'Æ','Ø','Å','10'];
 const result=document.querySelector('b'),statusLine=document.querySelector('p');
 window.KuttiController={press(key){
  const [id,n]=key.split(':');
- if(id!=='p'+round||!/^([0-9]|[12][0-9]|3[0-8])$/.test(n))return;
+ if(id!=='p'+round||!/^([0-9]|[12][0-9]|3[0-9]|4[0-2])$/.test(n))return;
  result.textContent=symbols[n]||'?';
- statusLine.textContent=n==='36'?'Skriv ét tal på mobilen':n==='37'?'Skriv ét stort bogstav på mobilen':n==='38'?'Prøv at skrive lidt tydeligere':'Jeg gætter på '+symbols[n]+'!';
+ statusLine.textContent=n==='36'?'Skriv 0–10 på mobilen':n==='37'?'Skriv et stort bogstav (A–Å) på mobilen':n==='38'?'Prøv at skrive lidt tydeligere':'Jeg gætter på '+symbols[n]+'!';
+ result.classList.toggle("wide",n==="42"||n==="39");
  result.classList.remove('pop');void result.offsetWidth;result.classList.add('pop');
 }};
 window.KuttiRemote?.layout(JSON.stringify({game:'skriv-og-gaet',round,items:[],profile:{version:1,title:'Skriv og gæt',layout:'ink'}}));
