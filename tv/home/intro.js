@@ -8,23 +8,42 @@
  const intro=document.createElement('div');
  intro.className='intro';
  intro.setAttribute('aria-hidden','true');
- const logo=header.cloneNode(true);
- logo.querySelectorAll('.letters path').forEach((letter,i)=>letter.style.setProperty('--n',i));
+ // Move three static HTML layers. Animating individual SVG paths forces
+ // repeated vector painting on some TV WebViews.
+ const logo=document.createElement('div');
+ logo.className='brand';
+ for(const [name,x,width] of [['bird',0,166],['kutti',176,320],['play',498,262]]){
+   const layer=document.createElement('div');
+   layer.className='logo-'+name;
+   layer.style.left=(100*x/760)+'%';
+   layer.style.width=(100*width/760)+'%';
+   const svg=header.firstElementChild.cloneNode(true);
+   svg.setAttribute('viewBox',x+' 0 '+width+' 166');
+   svg.style.overflow='hidden';
+   layer.append(svg);
+   logo.append(layer);
+ }
  intro.append(logo);
- const sparks=document.createElement('div');
- sparks.className='sparks';
- sparks.innerHTML='<i></i><i></i><i></i><i></i><i></i>';
- intro.append(sparks);
  root.append(intro);
- const origin=header.getBoundingClientRect(),frame=root.getBoundingClientRect();
- const width=frame.width*.55;
- const dx=origin.left-frame.left+origin.width/2-frame.width/2;
- const dy=origin.top-frame.top+origin.height/2-frame.height/2;
- intro.style.setProperty('--dock','translate('+dx+'px,'+dy+'px) scale('+(origin.width/width)+')');
  header.style.visibility='hidden';
  let timer;
+ function start(){
+   if(!intro.isConnected)return;
+   const origin=header.getBoundingClientRect(),frame=root.getBoundingClientRect();
+   const dx=origin.left-frame.left+origin.width/2-frame.width/2;
+   const dy=origin.top-frame.top+origin.height/2-frame.height/2;
+   intro.style.setProperty('--dock','translate('+dx+'px,'+dy+'px) scale('+(origin.width/(frame.width*.55))+')');
+   intro.classList.add('running');
+   clearTimeout(timer);
+   timer=setTimeout(finish,2300);
+ }
+ function ready(){
+   requestAnimationFrame(()=>requestAnimationFrame(start));
+ }
+ window.addEventListener('kutti-menu-ready',ready,{once:true});
  function finish(){
    clearTimeout(timer);
+   window.removeEventListener('kutti-menu-ready',ready);
    header.style.visibility='';
    intro.remove();
    window.removeEventListener('keydown',skip,true);

@@ -79,39 +79,27 @@ aside{background:#13202f;width:37vw;text-align:center;border-radius:1.25vw;overf
 .game-shelf{padding:16vw 0 0;background:radial-gradient(ellipse at 70% 0%,#153d51,transparent 58%),#080e17}
 .game-shelf section::before,.game-shelf section::after{top:10.4vw}
 
-/* KuttiPlay ident. Only transforms and opacity animate. */
-.intro{position:absolute;inset:0;display:grid;place-items:center;z-index:20;background:none}
-.intro::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 38% 46%,#103443,#081622 42%,#080e17 76%);animation:revealHome .26s 2.23s both}
-.intro .brand{position:relative;width:55%;animation:dockLogo .58s 1.91s cubic-bezier(.69,0,.18,1) both}
+/* Keep the ident still while the menu builds its canvas covers. */
+.intro{position:absolute;inset:0;display:grid;place-items:center;z-index:20}
+.intro::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 38% 46%,#103443,#081622 42%,#080e17 76%)}
+.intro .brand{position:relative;width:55%;aspect-ratio:760/166;will-change:transform}
+.intro .brand>div{position:absolute;top:0;will-change:transform,opacity;opacity:0}
 .intro .brand svg{width:100%}
-.intro .parrot{transform-origin:80px 84px;animation:flyIn .92s cubic-bezier(.22,.74,.34,1) both}
-.intro .wing{transform-origin:88px 82px;animation:flap .2s ease-in-out 4 alternate}
-.intro .eye{transform-origin:111px 51px;animation:wink .19s 1.48s both}
-.intro .letters path,.intro .dot{transform-box:fill-box;transform-origin:center;animation:letterUp .42s calc(.49s + .061s * var(--n)) both}
-.intro .dot{animation:yellowDot .54s .85s both}
-.sparks{position:absolute;width:55%;height:28%;pointer-events:none}
-.sparks i{position:absolute;display:block;width:1.55vw;height:1.55vw;clip-path:polygon(50% 0,62% 37%,100% 50%,62% 63%,50% 100%,38% 63%,0 50%,38% 37%);background:#ffd65f;animation:twinkle .6s .6s both}
-.sparks i:nth-child(1){left:-3%;top:23%}
-.sparks i:nth-child(2){left:19%;top:-5%;width:1vw;height:1vw;animation-delay:.75s;background:#61eed2}
-.sparks i:nth-child(3){left:42%;top:89%;width:.85vw;height:.85vw;animation-delay:.93s}
-.sparks i:nth-child(4){right:-3%;top:10%;animation-delay:1.13s;background:#61eed2}
-.sparks i:nth-child(5){right:12%;top:99%;width:1vw;height:1vw;animation-delay:1.22s}
-@keyframes flyIn{
- 0%{transform:translate(-470px,135px) rotate(28deg) scale(.5)}
- 48%{transform:translate(59px,-62px) rotate(-13deg) scale(1.09)}
- 72%{transform:translate(-4px,9px) rotate(6deg) scale(1.02,.92)}
- 88%{transform:translate(0,-5px) rotate(-3deg)}
- 100%{transform:none}
+.intro.running .logo-bird{animation:land .65s cubic-bezier(.22,.74,.34,1) both}
+.intro.running .logo-kutti{animation:wordIn .4s .27s both}
+.intro.running .logo-play{animation:wordIn .4s .41s both}
+.intro.running .brand{animation:dockLogo .49s 1.16s cubic-bezier(.56,0,.24,1) both}
+.intro.running::before{animation:revealHome .25s 1.4s both}
+@keyframes land{
+ from{opacity:0;transform:translate(-130%,38%) rotate(18deg) scale(.8)}
+ 54%{opacity:1;transform:translate(5%,-10%) rotate(-7deg)}
+ 80%{opacity:1;transform:translateY(3%) rotate(2deg)}
+ to{opacity:1;transform:none}
 }
-@keyframes flap{from{transform:none}to{transform:rotate(46deg)}}
-@keyframes wink{0%,100%{transform:scaleY(1)}50%{transform:scaleY(.08)}}
-@keyframes letterUp{
- 0%{opacity:0;transform:translateY(31px) scale(.68) rotate(9deg)}
- 55%{opacity:1;transform:translateY(-7px) scale(1.055)}
- 82%{transform:translateY(2px)}
- 100%{opacity:1;transform:none}
+@keyframes wordIn{
+ from{opacity:0;transform:translateY(12%)}
+ 68%{opacity:1;transform:translateY(-2%)}
+ to{opacity:1;transform:none}
 }
-@keyframes yellowDot{0%{opacity:0;transform:translateY(-74px)}20%{opacity:1}55%{transform:translateY(5px) scale(1.16,.85)}78%{transform:translateY(-10px)}100%{transform:none}}
-@keyframes twinkle{0%,100%{opacity:0;transform:scale(0) rotate(-35deg)}48%{opacity:1;transform:scale(1) rotate(15deg)}}
 @keyframes revealHome{to{opacity:0}}
 @keyframes dockLogo{from{transform:none}to{transform:var(--dock)}}
