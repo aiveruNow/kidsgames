@@ -21,16 +21,16 @@ small{display:block;color:#b8cce1;margin-top:3vh;font-size:3.3vh}
 </main>
 <script>
 const round=Date.now();
-const messages=['Jeg lytter …','✓ Flot! Jeg hørte Vanakkam','Prøv igen. Sig Vanakkam','Jeg hørte ikke noget. Prøv igen','Tjek talegenkendelse på mobilen'];
+const messages=['Jeg lytter …','✓ Flot! Jeg hørte Vanakkam','Prøv igen. Sig Vanakkam','Ingen tale registreret. Prøv igen','Tjek talegenkendelse på mobilen','Tale registreret, men intet ord genkendt','Intet svar fra taletjenesten. Prøv igen','Tale registreret …'];
 const feedback=document.getElementById('feedback');
 let timer;
 window.KuttiController={press(key){
  const [id,n]=key.split(':');
- if(id!=='p'+round||!/^[0-4]$/.test(n))return;
+ if(id!=='p'+round||!/^[0-7]$/.test(n))return;
  clearTimeout(timer);
  feedback.textContent=messages[n];
  feedback.dataset.state=n;
- if(n==='0')timer=setTimeout(()=>{feedback.textContent=messages[3]},13000);
+ if(n==='0'||n==='7')timer=setTimeout(()=>{feedback.textContent='Intet resultat fra mobilen. Tjek forbindelsen.'},17000);
 }};
 window.KuttiRemote?.layout(JSON.stringify({
  game:'vanakkam',round,items:[],

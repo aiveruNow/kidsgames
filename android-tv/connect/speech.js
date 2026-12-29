@@ -26,7 +26,7 @@ window.kuttiSpeech=(()=>{
  const browser=ios&&[['GSA/','Google'],['CriOS/','Chrome'],['FxiOS/','Firefox'],['EdgiOS/','Edge']].find(([tag])=>ua.includes(tag))?.[1];
  const micHelp=browser?'Indstillinger → Apps → '+browser+' → Mikrofon. Genindlæs siden.'
   :ios?'Tjek mikrofonadgang for den åbne browser og for dette websted.':'Tjek mikrofonadgang i browseren og på enheden.';
- let active,round,timer,checking,granted=false;
+ let endSpeech,active,round,timer,checking,granted=false;
  const test=()=>lang.value==='da-DK';
  const readyText=()=>test()?'Sig “hej” for at teste tale på mobilen.':lang.value==='en-IN'?'Sig Vanakkam. Vi tester ordet med engelsk talegenkendelse.':'Tryk og sig வணக்கம்';
  lang.onchange=()=>{idle();out.textContent=granted?readyText():'Tryk for at give adgang til mikrofonen.'};
@@ -36,7 +36,7 @@ window.kuttiSpeech=(()=>{
   lang.disabled=false;
  }
  function stop(){
-  const old=active;active=null;
+  const old=active;active=null;endSpeech=null;
   clearTimeout(timer);
   try{old?.abort()}catch{}
   if(checking||old)out.textContent='Stoppet. Tryk igen.';
@@ -86,7 +86,7 @@ window.kuttiSpeech=(()=>{
   if(checking){stop();return}
   if(!granted){checkMic(emit);return}
   if(!API){out.textContent='Talegenkendelse mangler. Åbn linket i Safari.';return}
-  if(active){stop();emit(3);out.textContent='Stoppet. Prøv igen.';return}
+  if(active){endSpeech?.();return}
   let rec;
   const finish=(n,text)=>{
    if(active!==rec)return;
@@ -94,25 +94,54 @@ window.kuttiSpeech=(()=>{
   };
   try{
    rec=active=new API();
-   rec.lang=lang.value;rec.continuous=false;rec.interimResults=false;rec.maxAlternatives=1;
-   rec.onstart=()=>{
-    if(active!==rec)return;
-    clearTimeout(timer);out.textContent='Jeg lytter …';emit(0);
-    timer=setTimeout(()=>finish(3,'Jeg hørte ikke noget. Prøv igen.'),10000);
-   };
-   rec.onresult=e=>{
-    if(active!==rec)return;
-    const result=e.results[e.resultIndex||0];
-    if(!result||result.isFinal===false)return;
-    const heard=String(result[0].transcript).trim().normalize('NFC');
+   rec.lang=lang.value;rec.continuous=false;rec.interimResults=true;rec.maxAlternatives=1;
+   let partial='',ending=false,heardSpeech=false;
+   const evaluateWord=heard=>{
     const word=heard.toLowerCase().replace(/[.,!?।…]+$/u,'').trim();
     if(diagnostic)return finish(0,'Dansk tale virker. Jeg hørte “'+heard.slice(0,32)+'”.');
     const latin=rec.lang==='en-IN'&&/^va[nṇ]ak[ -]?kam$/.test(word);
     if(latin||word==='வணக்கம்'||word==='vanakkam'||word==='vaṇakkam')finish(1,'✓ Vanakkam!');
     else finish(2,'Jeg hørte “'+heard.slice(0,55)+'”. Prøv igen.');
    };
+   const noResult=()=>{
+    if(active!==rec)return;
+    if(partial)return evaluateWord(partial);
+    if(heardSpeech)return finish(5,'Tale registreret, men intet ord genkendt.');
+    finish(6,'Ingen tekst fra taletjenesten. Prøv igen.');
+   };
+   endSpeech=()=>{
+    if(ending||active!==rec)return;
+    ending=true;clearTimeout(timer);
+    label.textContent='Vent …';out.textContent='Behandler tale …';
+    timer=setTimeout(noResult,3500);
+    try{rec.stop()}catch{noResult()}
+   };
+   rec.onstart=()=>{
+    if(active!==rec||ending)return;
+    clearTimeout(timer);out.textContent='Jeg lytter …';emit(0);
+    label.textContent='Færdig';
+    timer=setTimeout(endSpeech,10000);
+   };
+   rec.onspeechstart=()=>{
+    if(active!==rec||ending)return;
+    heardSpeech=true;out.textContent='Tale registreret …';emit(7);
+   };
+   rec.onresult=e=>{
+    if(active!==rec)return;
+    const results=Array.from(e.results);
+    const text=results.map(r=>r[0]?.transcript||'').join(' ').trim().normalize('NFC');
+    if(!text)return;
+    partial=text;
+    if(results.some(r=>r.isFinal===false)){
+     if(!heardSpeech)emit(7);
+     heardSpeech=true;out.textContent='Hører “'+text.slice(0,55)+'” …';return;
+    }
+    evaluateWord(text);
+   };
    rec.onerror=e=>{
-    if(e.error==='no-speech')return finish(3,'Jeg hørte ikke noget. Prøv igen.');
+    if(active!==rec)return;
+    if(e.error==='no-speech')return partial||heardSpeech?noResult():finish(3,'Ingen tale registreret. Prøv igen.');
+    if(ending&&e.error==='aborted')return noResult();
     const errors={
      'not-allowed':'Talegenkendelse afvist. Tjek browserens tilladelser.',
      'service-not-allowed':ios&&lang.value.startsWith('ta-')?'Tamilsk tale er utilgængelig. Prøv Engelsk · Indien (test).':ios?'Taletjenesten afviste forsøget. Tjek Diktering og Siri.'+(diagnostic?'':' Prøv Dansk · test.'):'Taletjenesten er blokeret. Tjek browserens taleindstillinger.',
@@ -124,7 +153,7 @@ window.kuttiSpeech=(()=>{
     if(e.error==='audio-capture'||e.error==='not-allowed')granted=false;
     finish(4,errors[e.error]||'Talegenkendelse fejlede ('+e.error+').');
    };
-   rec.onend=()=>finish(3,'Jeg hørte ikke noget. Prøv igen.');
+   rec.onend=noResult;
    label.textContent='Stop';lang.disabled=true;button.setAttribute('aria-pressed','true');
    out.textContent='Starter talegenkendelse …';
    timer=setTimeout(()=>finish(4,'Mikrofon OK. Talegenkendelsen startede ikke. Tjek Diktering og Siri.'),12000);
