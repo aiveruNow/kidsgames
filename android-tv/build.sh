@@ -14,6 +14,8 @@ if [[ ! -e "$json" ]]; then
   curl -fsSL https://repo.maven.apache.org/maven2/org/json/json/20240303/json-20240303.jar -o "$json"
 fi
 echo "3cf6cd6892e32e2b4c1c39e0f52f5248a2f5b37646fdfbb79a66b46b618414ed  $json" | sha256sum -c -
+source android-tv/connect/deps.sh
+cp android-tv/connect/{controller.html,NOTICE.txt} "$out/assets/"
 host="$out/host"
 mkdir "$host"
 java -m jdk.compiler/com.sun.tools.javac.Main -cp "$json" -d "$host" android-tv/src/{Catalog,ContentStore}.java android-tv/tools/Pack.java android-tv/tests/*.java
@@ -22,8 +24,8 @@ java -cp "$host:$json" dk.kidsgames.tv.preview.UpdateTest "$out/assets"
 cp android-tv/player/index.html "$out/assets/player.html"
 "$bt/aapt2" compile --dir "$out/res" -o "$out/res.zip"
 "$bt/aapt2" link -I "$jar" --manifest android-tv/AndroidManifest.xml -A "$out/assets" -0 mp3 -o "$out/app.apk" "$out/res.zip"
-java -m jdk.compiler/com.sun.tools.javac.Main -source 8 -target 8 -bootclasspath "$jar:$bt/core-lambda-stubs.jar" -d "$out/classes" android-tv/src/*.java
-"$bt/d8" --min-api 26 --lib "$jar" --output "$out" "$out"/classes/dk/kidsgames/tv/preview/*.class
+java -m jdk.compiler/com.sun.tools.javac.Main -source 8 -target 8 -cp "$connectCP" -bootclasspath "$jar:$bt/core-lambda-stubs.jar" -d "$out/classes" android-tv/src/*.java
+"$bt/d8" --min-api 26 --lib "$jar" --output "$out" "$out"/classes/dk/kidsgames/tv/preview/*.class "${deps[@]}"
 (cd "$out" && zip -q app.apk classes.dex)
 "$bt/zipalign" -f 4 "$out/app.apk" "$out/aligned.apk"
 key=${TV_DEBUG_STORE:-"$out/debug.jks"}

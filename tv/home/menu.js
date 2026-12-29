@@ -28,6 +28,16 @@ $('return').onclick=closeCategory;
 const params=new URLSearchParams(location.search);
 
 const rows=[];
+let connectIndex=-1;
+if(params.get('connect')==='1'){
+ const connect=document.createElement('button');
+ connect.id='connect';
+ connect.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M10 18h4"/></svg>Connect';
+ connect.onclick=()=>{select(0);location.href='/connect'};
+ $('update').before(connect);
+ connectIndex=buttons.push(connect)-1;
+}
+
 const play=id=>{location.href='/play/'+id};
 $('update').onclick=()=>{location.href='/update'};
 
@@ -188,8 +198,17 @@ document.addEventListener('keydown',e=>{
    return;
  }
  if(!$('shade').hidden)return;
- if(index===1){if(k==='ArrowDown'||k==='ArrowLeft')select(0);return}
- if(index===0){if(k==='ArrowUp'||k==='ArrowRight')select(1);if(k==='ArrowDown')select(rows.length?at(0):0);return}
+ if(index===1){
+   if(k==='ArrowDown')select(0);
+   if(k==='ArrowLeft')select(connectIndex>=0?connectIndex:0);
+   return;
+ }
+ if(index===connectIndex){
+   if(k==='ArrowRight')select(1);
+   if(k==='ArrowDown'||k==='ArrowLeft')select(0);
+   return;
+ }
+ if(index===0){if(k==='ArrowUp'||k==='ArrowRight')select(connectIndex>=0?connectIndex:1);if(k==='ArrowDown')select(rows.length?at(0):0);return}
  const row=rows.findIndex(line=>line.ids.includes(index));
  const position=rows[row].ids.indexOf(index);
  if(k==='ArrowUp')select(row===0?0:at(row-1));

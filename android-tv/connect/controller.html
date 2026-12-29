@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="da"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080e17">
+<title>KuttiPlay Connect</title>
+<style>
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#080e17;color:white;font:600 16px -apple-system,system-ui,sans-serif}
+main{height:100vh;height:100dvh;display:flex;flex-direction:column;justify-content:space-between;margin:auto;max-width:1080px;padding:max(16px,env(safe-area-inset-top)) max(5vw,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(5vw,env(safe-area-inset-left))}
+header,footer,.controls{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header b{font-size:clamp(20px,4vmin,32px);letter-spacing:-.05em}
+b span,#status{color:#61eed2}
+#status{font-size:14px;text-align:right}
+body:not(.online) #status{color:#ffcb60}
+button{color:white;background:#203044;border:1px solid #ffffff24;border-radius:22%;font:inherit;touch-action:none;box-shadow:0 5px 0 #111e30;display:grid;place-items:center}
+button:active,button.hit{transform:translateY(4px) scale(.96);box-shadow:none;background:#45617b}
+.controls{flex:1;justify-content:space-around;touch-action:none}
+.pad{width:min(42vw,62vh,440px);aspect-ratio:1;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:2%}
+.pad button{font-size:clamp(23px,6vmin,46px)}
+[data-key=up]{grid-column:2;grid-row:1}
+[data-key=left]{grid-column:1;grid-row:2}
+[data-key=right]{grid-column:3;grid-row:2}
+[data-key=down]{grid-column:2;grid-row:3}
+.pad:before{content:"";grid-area:2/2;place-self:center;width:34%;aspect-ratio:1;background:#30465e;border-radius:50%}
+#action{background:#61eed2;color:#092231;border-radius:50%;width:min(32vw,48vh,320px);aspect-ratio:1;box-shadow:0 7px 0 #17796b;font-size:clamp(32px,8vmin,68px);font-weight:900;letter-spacing:-.04em}
+#action.jump{background:#ffda50;box-shadow:0 7px 0 #a46b20}
+#action.hit{box-shadow:none}
+footer button{border-radius:24px;padding:12px 20px}
+footer small{color:#aabed2;text-align:right}
+body:not(.online) [data-key]{opacity:.4;pointer-events:none}
+[hidden]{display:none}
+@media(orientation:portrait){
+.controls{flex-direction:column}
+.pad{width:min(80vw,38dvh,460px)}
+#action{width:min(52vw,25dvh,300px)}
+}
+</style>
+<main>
+<header><b>Kutti<span>Play</span></b><span id="status" role="status">Forbinder …</span></header>
+<div class="controls">
+<div class="pad">
+<button data-key="up" aria-label="Op"><svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="pointer-events:none;vertical-align:middle"><path transform="rotate(0 12 12)" d="m5 15 7-7 7 7"/></svg></button>
+<button data-key="left" aria-label="Venstre"><svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="pointer-events:none;vertical-align:middle"><path transform="rotate(270 12 12)" d="m5 15 7-7 7 7"/></svg></button>
+<button data-key="right" aria-label="Højre"><svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="pointer-events:none;vertical-align:middle"><path transform="rotate(90 12 12)" d="m5 15 7-7 7 7"/></svg></button>
+<button data-key="down" aria-label="Ned"><svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="pointer-events:none;vertical-align:middle"><path transform="rotate(180 12 12)" d="m5 15 7-7 7 7"/></svg></button>
+</div>
+<button id="action" data-key="ok">OK</button>
+</div>
+<footer><button data-key="back">← Tilbage</button><small id="hint">KuttiPlay Connect</small><button id="retry" hidden>Prøv igen</button></footer>
+</main>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+let token=location.hash.slice(1)||sessionStorage.getItem('pad');
+let socket,timer,pulse,attempts=0,lastSeen=0;
+function send(value){
+ if(socket?.readyState===1)socket.send(value);
+}
+function mode(name){
+ const jump=name==='hej-banan';
+ el('action').textContent=jump?'HOP':'OK';
+ el('action').classList.toggle('jump',jump);
+ el('hint').textContent=jump?'HOP virker også som OK':'KuttiPlay Connect';
+}
+function connect(){
+ clearTimeout(timer);
+ clearInterval(pulse);
+ if(document.hidden)return;
+ if(!token||!/^[-_a-zA-Z0-9]{24}$/.test(token)||attempts>=5){
+  el('status').textContent='Scan en ny QR-kode på TV’et';
+  el('retry').hidden=false;
+  el('hint').hidden=true;
+  return;
+ }
+ el('status').textContent='Forbinder …';
+ const ws=new WebSocket('ws://'+location.host+'/pad/'+token);
+ socket=ws;
+ lastSeen=Date.now();
+ pulse=setInterval(()=>{
+  if(Date.now()-lastSeen>5500)ws.close();
+  else send('ping');
+ },1000);
+ ws.onmessage=e=>{
+  if(socket!==ws)return;
+  lastSeen=Date.now();
+  const [type,player,key,game]=e.data.split(' ');
+  if(type==='ready'){
+   attempts=0;
+   token=key;
+   try{sessionStorage.setItem('pad',key);history.replaceState(null,'','/')}catch{}
+   el('status').textContent='●  Spiller '+player;
+   document.body.classList.add('online');
+   mode(game);
+  }else if(type==='mode')mode(player);
+ };
+ ws.onclose=()=>{
+  if(socket!==ws)return;
+  clearInterval(pulse);
+  document.body.classList.remove('online');
+  el('status').textContent='Forbinder igen …';
+  timer=setTimeout(connect,Math.min(3000,500*++attempts));
+ };
+}
+el('retry').onclick=()=>{attempts=0;el('retry').hidden=true;el('hint').hidden=false;connect()};
+for(const button of document.querySelectorAll('[data-key]')){
+ let held=null;
+ button.onpointerdown=e=>{
+  if(held!==null||!document.body.classList.contains('online'))return;
+  e.preventDefault();
+  held=e.pointerId;
+  button.setPointerCapture(held);
+  button.classList.add('hit');
+  send(button.dataset.key);
+ };
+ button.onpointerup=button.onpointercancel=button.onlostpointercapture=e=>{
+  if(held!==e.pointerId)return;
+  held=null;
+  button.classList.remove('hit');
+  if(button.dataset.key==='ok')send('release');
+ };
+ button.onclick=e=>{if(e.detail===0){send(button.dataset.key);if(button.dataset.key==='ok')send('release')}};
+}
+document.oncontextmenu=e=>e.preventDefault();
+function suspend(){
+ clearInterval(pulse);clearTimeout(timer);
+ send('release');
+ const old=socket;socket=null;old?.close();
+ document.body.classList.remove('online');
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();else if(!socket)connect()});
+window.addEventListener('pagehide',suspend);
+window.addEventListener('pageshow',()=>{if(!socket)connect()});
+connect();
+</script></html>

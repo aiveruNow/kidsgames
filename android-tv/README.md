@@ -1,4 +1,4 @@
-# Kidsgames TV 0.8
+# KuttiPlay TV 0.10
 
 Android TV 8+ with System WebView. The APK includes an offline snapshot. Install over a build signed with the same private key to retain progress. Keep that key outside the repository. This preview package is for testing.
 
@@ -33,3 +33,7 @@ The optional videos array in tv/catalog.json takes a section label and a public 
 ## TV 0.9 — KuttiPlay
 
 The launcher icon and banner are built from the inline brand vector in tv/home/index.html using Python 3, librsvg-2 and ImageMagick. The Android package name, WebView origin and GitHub repository remain stable for in-place upgrades. Keep using the original signing key. The startup animation plays on a fresh activity, respects reduced motion and can be skipped with OK. The silent 720p60 H.264 clip is packaged as a base64 mp4 field in tv/home/intro.json for compatibility with the 0.9 asset loader and plays locally.
+
+## Connect
+
+Press Up from Play, choose Connect and scan the single-use QR within two minutes. Use a trusted private Wi-Fi network without client isolation. The TV hosts the controller over local HTTP and WebSocket without encryption. No external service or phone installation is required. Repeat for each device (up to four sharing the same game controls). Use Connect → Afbryd alle to disconnect. Leaving the TV app closes the server. Keep the physical remote for native system prompts.

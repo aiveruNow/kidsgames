@@ -13,15 +13,54 @@ public final class MainActivity extends Activity {
     private WebView game;
     private boolean inMenu;
     private boolean firstLaunch;
+    private ConnectPairing connect;
+    private int holding;
+    private final Runnable release=()->releaseOK();
+    private void sendKey(int code,int action){
+        if(game!=null)game.dispatchKeyEvent(new KeyEvent(action,code));
+    }
+    private void releaseOK(){
+        if(holding==0)return;
+        holding=0;
+        if(game!=null)game.removeCallbacks(release);
+        sendKey(KeyEvent.KEYCODE_ENTER,KeyEvent.ACTION_UP);
+    }
+    void controllerKey(int player,String action){
+        if(game==null)return;
+        if(action.equals("release")){if(holding==player)releaseOK();return;}
+        if(!hasWindowFocus()||busy||isFinishing())return;
+        int code;
+        switch(action){
+            case "back":
+                releaseOK();
+                if(inMenu)game.evaluateJavascript("window.closeCategory && window.closeCategory()",null);
+                else onBackPressed();
+                return;
+            case "ok":
+                releaseOK();
+                holding=player;
+                sendKey(KeyEvent.KEYCODE_ENTER,KeyEvent.ACTION_DOWN);
+                game.postDelayed(release,2500);
+                return;
+            case "left":code=KeyEvent.KEYCODE_DPAD_LEFT;break;
+            case "right":code=KeyEvent.KEYCODE_DPAD_RIGHT;break;
+            case "up":code=KeyEvent.KEYCODE_DPAD_UP;break;
+            case "down":code=KeyEvent.KEYCODE_DPAD_DOWN;break;
+            default:return;
+        }
+        sendKey(code,KeyEvent.ACTION_DOWN);
+        sendKey(code,KeyEvent.ACTION_UP);
+    }
     private final VideoFeed feed=new VideoFeed();
     private String lastGame="";
     private ContentStore store;
     private boolean busy;
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        connect=new ConnectPairing(this);
         firstLaunch=state==null;
         try {
-            store=new ContentStore(new File(getFilesDir(),"content-9"),getAssets().open("bundled.json"),
+            store=new ContentStore(new File(getFilesDir(),"content-10"),getAssets().open("bundled.json"),
                 ContentStore.read(getAssets().open(Catalog.FILE),Catalog.MAX_BYTES));
         } catch(Exception e) { android.util.Log.w("KuttiPlay","Using bundled content",e); }
         home();
@@ -149,12 +188,13 @@ public final class MainActivity extends Activity {
     private void launch(String id) {
         if(store==null){notice("Kunne ikke åbne spilbiblioteket.");finish();return;}
         boolean menu=id==null;
-        String page=menu?Catalog.HOME+"?videos=1&intro="+(firstLaunch?"1":"0")+"&last="+lastGame:store.route(id);
+        String page=menu?Catalog.HOME+"?connect=1&videos=1&intro="+(firstLaunch?"1":"0")+"&last="+lastGame:store.route(id);
         firstLaunch=false;
         if(page==null){notice("Spillet er ikke tilgængeligt.");return;}
         if(!menu)lastGame=id;
         dispose();
         inMenu = menu;
+        connect.mode(id);
         WebView w = new WebView(this); game=w;
         w.setBackgroundColor(0xff080e17);
         WebSettings s=w.getSettings();
@@ -172,6 +212,7 @@ public final class MainActivity extends Activity {
                     v.post(() -> {
                         if (game != v) return;
                         if (menu && target.equals(ORIGIN+"update")) checkUpdate();
+                        else if(menu && target.equals(ORIGIN+"connect"))connect.show();
                         else if(menu && target.startsWith(ORIGIN+"watch/")){
                             String[] parts=target.substring((ORIGIN+"watch/").length()).split("/");
                             if(parts.length==2 && store.channel(parts[0]) && feed.contains(parts[0],parts[1]))
@@ -213,11 +254,13 @@ public final class MainActivity extends Activity {
             result->{if(w==game && !"true".equals(result))home();});
     }
     private void dispose() {
+        releaseOK();
         if(game!=null) { WebView old=game; game=null;
             if(old.getParent() instanceof ViewGroup)((ViewGroup)old.getParent()).removeView(old);
             old.destroy(); }
     }
     @Override protected void onPause(){if(game!=null)game.onPause();super.onPause();}
     @Override protected void onResume(){super.onResume();if(game!=null)game.onResume();}
-    @Override protected void onDestroy(){dispose();super.onDestroy();}
+    @Override protected void onStop(){releaseOK();connect.stop();super.onStop();}
+    @Override protected void onDestroy(){connect.destroy();dispose();super.onDestroy();}
 }
