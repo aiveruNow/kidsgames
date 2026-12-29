@@ -1,6 +1,6 @@
 # KuttiPlay TV 0.17
 
-Android TV 8+ with System WebView. The APK includes an offline snapshot. Install over a build signed with the same private key to retain progress. Keep that key outside the repository. This preview package is for testing.
+Android TV 8+ with System WebView. The APK includes an offline snapshot. Install over a build signed with the same private key to retain progress. This preview package is for testing.
 
 ## Add a game without rebuilding Android
 
@@ -22,9 +22,13 @@ Android TV 8+ with System WebView. The APK includes an offline snapshot. Install
 
 On Linux with JDK 17+, Android platform 35 and build-tools 35.0.0, ImageMagick, DejaVu Sans, curl and zip, set ANDROID_HOME and run from the project root
 
-    TV_DEBUG_STORE="$HOME/kidsgames-debug.jks" bash android-tv/build.sh
+    bash android-tv/build.sh
 
-The host packer uses a checksum-pinned org.json jar. Set TV_JSON_JAR to an existing copy for offline builds. Without TV_DEBUG_STORE a temporary key is generated. The script runs update tests before packaging android-tv/build/Kidsgames-TV.apk.
+The host packer uses a checksum-pinned org.json jar. Set TV_JSON_JAR to an existing copy for offline builds. Local and GitHub builds are signed with android-tv/signing/kuttiplay.jks, so they can update each other. Do not replace or delete that file, or installed apps must be uninstalled first. The key is public in this repository, so a matching signature does not prove who built an APK. Set TV_DEBUG_STORE to sign with another keystore (password `android`). The script runs update tests before packaging android-tv/build/Kidsgames-TV.apk.
+
+## App updates
+
+Every push to main that raises versionCode in AndroidManifest.xml publishes the APK as release tv-<versionCode>. Opdater first checks the latest release. If it is newer, the app downloads it, checks its SHA-256 and hands it to Android, which asks for confirmation and checks the signing key. The first time, Android also asks for permission to install apps from KuttiPlay. Otherwise Opdater continues with content. After an app update the content starts from the copy in the new APK. Raise versionCode for every native change, otherwise it is not published.
 
 ## TV 0.8 — YouTube
 
@@ -32,7 +36,7 @@ The optional videos array in tv/catalog.json takes a section label and a public 
 
 ## TV 0.9 — KuttiPlay
 
-The launcher icon and banner are built from the inline brand vector in tv/home/index.html using Python 3, librsvg-2 and ImageMagick. The Android package name, WebView origin and GitHub repository remain stable for in-place upgrades. Keep using the original signing key. The startup animation plays on a fresh activity, respects reduced motion and can be skipped with OK. The silent 720p60 H.264 clip is packaged as a base64 mp4 field in tv/home/intro.json for compatibility with the 0.9 asset loader and plays locally.
+The launcher icon and banner are built from the inline brand vector in tv/home/index.html using Python 3, librsvg-2 and ImageMagick. The app id is dk.kidsgames.kuttiplay since 0.22 (set in build.sh, before that dk.kidsgames.tv.preview). The app id, WebView origin and GitHub repository remain stable for in-place upgrades. Keep using the original signing key. The startup animation plays on a fresh activity, respects reduced motion and can be skipped with OK. The silent 720p60 H.264 clip is packaged as a base64 mp4 field in tv/home/intro.json for compatibility with the 0.9 asset loader and plays locally.
 
 ## Connect
 

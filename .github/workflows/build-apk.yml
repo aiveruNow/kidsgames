@@ -16,6 +16,8 @@ jobs:
   apk:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    outputs:
+      code: ${{ steps.version.outputs.code }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -36,3 +38,32 @@ jobs:
           name: Kidsgames-TV
           path: android-tv/build/Kidsgames-TV.apk
           if-no-files-found: error
+      - id: version
+        run: |
+          code=$(sed -n 's/.*android:versionCode="\([0-9]*\)".*/\1/p' android-tv/AndroidManifest.xml)
+          [[ "$code" =~ ^[1-9][0-9]*$ ]]
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+  # Installed apps look for the latest release when Opdater is chosen.
+  release:
+    needs: apk
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Kidsgames-TV
+      - name: Publish the APK if its version code is new
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: tv-${{ needs.apk.outputs.code }}
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "$TAG is already published. Raise versionCode to publish a new app."
+            exit 0
+          fi
+          mv Kidsgames-TV.apk KuttiPlay.apk
+          gh release create "$TAG" KuttiPlay.apk --target "$GITHUB_SHA" --latest --title "KuttiPlay $TAG" --notes "Android TV app. Installed apps get it through Opdater."

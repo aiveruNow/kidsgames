@@ -26,21 +26,20 @@ cat android-tv/connect/{rtc,tv-rtc}.js > "$out/assets/cloud.js"
 python3 android-tv/tools/webremote.py "$out/assets"
 host="$out/host"
 mkdir "$host"
-java -m jdk.compiler/com.sun.tools.javac.Main -cp "$json" -d "$host" android-tv/src/{Catalog,ContentStore}.java android-tv/tools/Pack.java android-tv/tests/*.java
+java -m jdk.compiler/com.sun.tools.javac.Main -cp "$json" -d "$host" android-tv/src/{Catalog,ContentStore,AppUpdate}.java android-tv/tools/Pack.java android-tv/tests/*.java
 java -cp "$host:$json" dk.kidsgames.tv.preview.Pack "$out/assets"
 java -cp "$host:$json" dk.kidsgames.tv.preview.UpdateTest "$out/assets"
+java -cp "$host:$json" dk.kidsgames.tv.preview.AppUpdateTest
 cp android-tv/player/index.html "$out/assets/player.html"
 "$bt/aapt2" compile --dir "$out/res" -o "$out/res.zip"
-"$bt/aapt2" link -I "$jar" --manifest android-tv/AndroidManifest.xml -A "$out/assets" -0 mp3 -o "$out/app.apk" "$out/res.zip"
+"$bt/aapt2" link --rename-manifest-package dk.kidsgames.kuttiplay -I "$jar" --manifest android-tv/AndroidManifest.xml -A "$out/assets" -0 mp3 -o "$out/app.apk" "$out/res.zip"
 java -m jdk.compiler/com.sun.tools.javac.Main -source 8 -target 8 -cp "$connectCP" -bootclasspath "$jar:$bt/core-lambda-stubs.jar" -d "$out/classes" android-tv/src/*.java
 "$bt/d8" --min-api 26 --lib "$jar" --output "$out" "$out"/classes/dk/kidsgames/tv/preview/*.class "${deps[@]}"
 (cd "$out" && zip -q app.apk classes.dex)
 "$bt/zipalign" -f 4 "$out/app.apk" "$out/aligned.apk"
-key=${TV_DEBUG_STORE:-"$out/debug.jks"}
-if [[ ! -f "$key" ]]; then
-  keytool -genkeypair -keystore "$key" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=Android Debug,O=Android,C=US"
-fi
+# One fixed key for every build, so Android accepts each APK as an update.
+key=${TV_DEBUG_STORE:-android-tv/signing/kuttiplay.jks}
 apk=android-tv/build/Kidsgames-TV.apk
 "$bt/apksigner" sign --ks "$key" --ks-pass pass:android --out "$apk" "$out/aligned.apk"
-"$bt/apksigner" verify --verbose "$apk"
+"$bt/apksigner" verify --verbose --print-certs "$apk"
 "$bt/aapt2" dump badging "$apk" | grep -E 'package:|leanback|launchable'

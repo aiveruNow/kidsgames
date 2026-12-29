@@ -42,8 +42,18 @@
 <circle class="dot" cx="477" cy="32" r="11.5" fill="#ffcd49"/>
 </svg>
 </div>
-  <button id="update"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10a9 9 0 0 0-16-4L3 9m0-6v6h6M3 14a9 9 0 0 0 16 4l2-3m0 6v-6h-6"/></svg>Opdater</button>
+ <button id="menu" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M10.2 2.5h3.6l.6 2.7 1.9 1.1 2.6-.9 1.8 3.1-2 1.9v2.2l2 1.9-1.8 3.1-2.6-.9-1.9 1.1-.6 2.7h-3.6l-.6-2.7-1.9-1.1-2.6.9-1.8-3.1 2-1.9v-2.2l-2-1.9 1.8-3.1 2.6.9 1.9-1.1Z"/></svg></button>
 </header>
+<div id="panel-shade"></div>
+<div id="panel" role="dialog" aria-modal="true" aria-label="Menu" inert>
+ <div id="date"></div><div id="clock"></div>
+ <div id="tiles">
+  <button id="update"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10a9 9 0 0 0-16-4L3 9m0-6v6h6M3 14a9 9 0 0 0 16 4l2-3m0 6v-6h-6"/></svg><span>Opdater</span></button>
+  <button data-setting="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5.5 9v11h13V9M10 20v-6h4v6"/></svg><span>Startapp</span></button>
+  <button data-setting="android"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M10.2 2.5h3.6l.6 2.7 1.9 1.1 2.6-.9 1.8 3.1-2 1.9v2.2l2 1.9-1.8 3.1-2.6-.9-1.9 1.1-.6 2.7h-3.6l-.6-2.7-1.9-1.1-2.6.9-1.8-3.1 2-1.9v-2.2l-2-1.9 1.8-3.1 2.6.9 1.9-1.1Z"/></svg><span>TV-indstillinger</span></button>
+  <button data-setting="google"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8"/></svg><span>Google TV</span></button>
+ </div>
+</div>
 <script src="intro.js"></script>
 <div id="stage">
 <div class="hero">
