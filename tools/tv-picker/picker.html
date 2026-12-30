@@ -1,6 +1,7 @@
 <dialog id="picker" aria-labelledby="tvTitle">
 <div class="tvTop"><h2 id="tvTitle">Vælg TV</h2><button id="tvClose" aria-label="Luk">×</button></div>
 <div id="tvRows"></div>
+<button id="tvShowCode"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4v4M14 21h2M21 13v2"/></svg>Vis kode på TV</button>
 <form id="tvPair">
 <label for="tvPin">Tilføj et TV</label>
 <p>Åbn Connect på TV’et, og indtast de 8 cifre. Brug samme Wi-Fi.</p>
@@ -8,4 +9,5 @@
 </form>
 <p id="tvNote" role="status"></p>
 <button id="tvScan">Scan QR-kode</button>
+<details id="tvStats"><summary>Forbindelsesinfo</summary><output id="tvMetrics"></output></details>
 </dialog>

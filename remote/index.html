@@ -235,6 +235,15 @@ body.online::after{content:'';position:fixed;inset:5px;pointer-events:none;z-ind
 #tvJoin{background:#61eed2;color:#041627;padding:0 16px}
 #picker #tvScan{width:100%;background:#ffffff0c}
 #picker #tvNote{color:#ffdc91}
+#picker #tvShowCode{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;margin:-5px 0 20px;background:#61eed21a;color:#71f2dc;border:1px solid #61eed245}
+body:not(.online) #picker #tvShowCode{display:none}
+
+#tvStats{margin-top:16px;font-size:14px;color:#b9d1e2}
+#tvStats summary{cursor:pointer;padding:9px 0}
+#tvMetrics{display:block;line-height:1.55}
+body.seeking::after{content:'';position:fixed;inset:5px;border:2px solid var(--seat,#61eed2);border-radius:16px;pointer-events:none;z-index:11;animation:seek 1.1s ease-in-out infinite alternate}
+@keyframes seek{from{opacity:.15}to{opacity:.85}}
+@media(prefers-reduced-motion:reduce){body.seeking::after{animation:none}}
 </style>
 <div id="splash" aria-hidden="true"><img src="./remote-192.png" alt=""><strong>Kutti<span>Play</span> Remote</strong></div>
 <dialog id="instructions">
@@ -328,6 +337,7 @@ body.online::after{content:'';position:fixed;inset:5px;pointer-events:none;z-ind
 <dialog id="picker" aria-labelledby="tvTitle">
 <div class="tvTop"><h2 id="tvTitle">Vælg TV</h2><button id="tvClose" aria-label="Luk">×</button></div>
 <div id="tvRows"></div>
+<button id="tvShowCode"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4v4M14 21h2M21 13v2"/></svg>Vis kode på TV</button>
 <form id="tvPair">
 <label for="tvPin">Tilføj et TV</label>
 <p>Åbn Connect på TV’et, og indtast de 8 cifre. Brug samme Wi-Fi.</p>
@@ -335,6 +345,7 @@ body.online::after{content:'';position:fixed;inset:5px;pointer-events:none;z-ind
 </form>
 <p id="tvNote" role="status"></p>
 <button id="tvScan">Scan QR-kode</button>
+<details id="tvStats"><summary>Forbindelsesinfo</summary><output id="tvMetrics"></output></details>
 </dialog>
 <section id="lost" hidden role="dialog" aria-modal="true" aria-labelledby="lostTitle">
 <article>
@@ -10699,12 +10710,25 @@ const Connect17=(()=>{
   });
   return pc.localDescription.sdp;
  }
- return {random,call,delay,peer,local};
+ async function offer(secret,sdp){
+  let res;
+  try{res=await call('offer_fast',secret,{sdp})}catch(err){
+   if(!/^Signal (400|404)$/.test(err.message))throw err;
+  }
+  if(!res)return call('offer',secret,{sdp});
+  if(/^kp-wake-[a-f0-9-]{36}$/.test(res.topic)){
+   const message={topic:res.topic,event:'wake',payload:{},private:false};
+   fetch(endpoint.split('/rest/')[0]+'/realtime/v1/api/broadcast',{method:'POST',credentials:'omit',
+    headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify({messages:[message]})}).catch(()=>{});
+  }
+  return res.request;
+ }
+ return {random,call,delay,peer,local,offer};
 })();
 
 'use strict';
 // A tab can stay open for weeks. Load the newest page before connecting, or new games only show arrows.
-const pageBuild='8ce5403ade60';
+const pageBuild='ba6caedda382';
 let buildChecked=-1e9;
 async function outdated(code,saved){
  if(performance.now()-buildChecked<15000)return false;
@@ -10725,22 +10749,38 @@ async function outdated(code,saved){
 }
 function connectRTC(code){
  const {call,random,peer,delay,local}=Connect17;
- let pc,dc,closed=false,buffer='',timer;
+ let pc,dc,motion,closed=false,buffer='',timer;
  const ws={
   readyState:0,
   send(value){if(dc?.readyState==='open')dc.send(value)},
+  move(value){
+   if(motion?.readyState==='open')motion.send(value);
+   else ws.send(value);
+  },
+  async stats(){
+   if(closed||!pc)return;
+   const report=await pc.getStats();
+   let pair;
+   report.forEach(r=>{if(r.type==='transport'&&r.selectedCandidatePairId)pair=report.get(r.selectedCandidatePairId)});
+   if(!pair)report.forEach(r=>{if(r.type==='candidate-pair'&&r.nominated&&r.state==='succeeded')pair=r});
+   if(pair)return {type:report.get(pair.localCandidateId)?.candidateType,rtt:pair.currentRoundTripTime};
+  },
   close(){
    if(closed)return;
    closed=true;clearTimeout(timer);ws.readyState=3;
    dc?.close();pc?.close();ws.onclose?.();
   }
  };
- timer=setTimeout(()=>ws.close(),35000);
+ timer=setTimeout(()=>ws.close(),18000);
  function receive({data}){
   if(closed||typeof data!=='string')return;
   if(data.startsWith('+')){buffer+=data.slice(1);if(buffer.length>320000)ws.close();return}
   if(data.startsWith('=')){data=buffer+data.slice(1);buffer=''}
   if(data.startsWith('hello '))data=data.replace(/^hello (\d) /,'ready $1 '+code+' ');
+  if(data==='features motion1'){
+   if(!motion&&pc)try{motion=pc.createDataChannel('motion1')}catch{}
+   return;
+  }
   ws.onmessage?.({data});
  }
  function use(p,channel){
@@ -10764,10 +10804,10 @@ function connectRTC(code){
      else early.push(e);
     };
    });
-   const request=await call('offer',saved,{sdp:await local(p,await p.createOffer())});
+   const request=await Connect17.offer(saved,await local(p,await p.createOffer()));
    if(!request)return false;
    let answer;
-   for(let n=0;!closed&&!answer&&n<8;n++){await delay(600);answer=await call('receive',saved,{request})}
+   for(let n=0;!closed&&!answer&&n<8;n++){await delay(n<3?220:680);answer=await call('receive',saved,{request})}
    if(!answer||closed)return false;
    await p.setRemoteDescription({type:'answer',sdp:answer});
    call('done',saved,{request}).catch(()=>{});
@@ -10783,7 +10823,8 @@ function connectRTC(code){
  async function connect(){
   let saved='';
   try{saved=localStorage.getItem(storageKey)}catch{}
-  if(await outdated(code,saved)||closed)return;
+  if(code===saved)outdated(code,saved).catch(()=>{});
+  else if(await outdated(code,saved)||closed)return;
   if(code!==saved&&code!==window.kpSession){
    if(/^[-_a-zA-Z0-9]{24}$/.test(saved)&&await returning(saved))return;
    if(closed)return;
@@ -10791,10 +10832,10 @@ function connectRTC(code){
    let slot=await call('claim',fresh,{code});
    if(!slot){paused=true;el('guide').textContent='Koden er udløbet. Åbn Connect på TV’et igen.';throw Error('expired')}
    if(closed)return;
-   remember(fresh);code=fresh;
+   code=fresh;
    window.kpSession=code;
    token=code;invitation='';
-   try{localStorage.setItem(storageKey,code)}catch{}
+   // Persist only after the TV acknowledges the connection.
    history.replaceState(null,'',location.pathname);
   }
   if(closed)return;
@@ -10803,10 +10844,13 @@ function connectRTC(code){
   dc.onopen=opened;
   const sdp=await local(pc,await pc.createOffer());
   if(closed)return;
-  const request=await call('offer',code,{sdp});
-  if(!request)throw Error('not paired');
+  const request=await Connect17.offer(code,sdp);
+  if(!request){
+   if(!closed){paused=true;el('guide').textContent='Parringen er fjernet. Vælg TV, eller scan en ny kode.'}
+   throw Error('not paired');
+  }
   for(let n=0;!closed&&n<19;n++){
-   await delay(n<4?600:1400);
+   await delay(n<3?200:n<7?450:1050);
    if(closed)return;
    const answer=await call('receive',code,{request});
    if(!answer)continue;
@@ -11203,7 +11247,6 @@ try{
 function pickScreen(key){
  picker.close();
  window.kpSession=token=key;invitation='';
- try{localStorage.setItem(storageKey,key)}catch{}
  findTV();
 }
 function renderScreens(){
@@ -11239,11 +11282,11 @@ async function refreshScreens(){
   }catch{row.status='Status ukendt'}
  }));
  saveScreens();
- if(picker.open){renderScreens();refreshTimer=setTimeout(refreshScreens,12000)}
+ if(picker.open){showMetrics();renderScreens();refreshTimer=setTimeout(refreshScreens,5500)}
 }
 function chooseTV(){
  el('tvNote').textContent='';el('tvPin').value='';
- renderScreens();picker.showModal();el('tvClose').focus();refreshScreens();
+ remote.stop();send('release');renderScreens();picker.showModal();el('tvClose').focus();refreshScreens();
 }
 el('tvOpen').onclick=el('tvChoose').onclick=chooseTV;
 el('tvClose').onclick=()=>picker.close();
@@ -11259,12 +11302,39 @@ el('tvPair').onsubmit=async e=>{
   const fresh=Connect17.random();
   const result=await Connect17.call('join_pin',fresh,{pin,known:[...screens.values()].map(r=>r.id).filter(Boolean)});
   if(result==='limited'){note.textContent='For mange forsøg. Vent et minut.';return}
-  if(!result){note.textContent='Koden er forkert eller udløbet. Se koden på TV’et.';return}
+  if(!result){el('tvPin').select();note.textContent='Koden er forkert eller udløbet. Se koden på TV’et.';return}
   const row=result.existing?[...screens.values()].find(r=>r.id===result.existing):remember(fresh,result);
   if(row&&picker.open)pickScreen(row.key);
  }catch{note.textContent='Kunne ikke tjekke koden. Prøv igen.'}
  finally{joining=false;el('tvJoin').disabled=false}
 };
+el('tvShowCode').onclick=()=>{
+ if(socket?.readyState!==1)return;
+ send('release');
+ send('showpin');
+ picker.close();
+};
+
+let dialing=0,connectedIn=0,retries=0,backgroundTimer,probeTimer;
+async function showMetrics(){
+ if(!el('tvStats').open)return;
+ const current=socket;
+ let info;
+ try{info=await current?.stats?.()}catch{}
+ if(current!==socket)return;
+ const parts=[document.body.classList.contains('online')?(info?.type==='host'?'Direkte':'WebRTC'):'Afbrudt'];
+ if(Number.isFinite(info?.rtt))parts.push('Ping '+Math.round(info.rtt*1000)+' ms');
+ if(connectedIn)parts.push('Seneste forbindelse '+(connectedIn/1000).toFixed(1)+' s');
+ parts.push('Nye forsøg '+retries);
+ el('tvMetrics').textContent=parts.join(' · ');
+}
+el('tvStats').ontoggle=showMetrics;
+el('tvPin').oninput=e=>{
+ const digits=e.target.value.replace(/[^0-9]/g,'').slice(0,8);
+ e.target.value=digits.length>4?digits.slice(0,4)+' '+digits.slice(4):digits;
+ if(digits.length===8&&!joining)el('tvPair').requestSubmit();
+};
+if(!token&&screens.size===1){token=screens.keys().next().value;window.kpSession=token}
 
 function send(value){
  if(socket?.readyState===1)socket.send(value);
@@ -11663,7 +11733,7 @@ const remote=(()=>{
   if(!state||pad.hidden)return;
   let mask=axis;
   for(const key of fingers.values())mask|=Number(key.dataset.bit);
-  send('p'+state.round+':'+mask);
+  if(socket?.readyState===1)socket.move('p'+state.round+':'+mask);
   clearInterval(refresh);
   if(mask)refresh=setInterval(sendMask,200);
  }
@@ -11894,13 +11964,14 @@ let revealTimer;
 function connectionPanel(busy,title,message){
  const panel=el('lost');
  const starting=busy&&!panel.classList.contains('busy');
+ document.body.classList.toggle('seeking',busy);
  panel.hidden=!title;
  document.querySelector('main').inert=!!title;
  panel.classList.toggle('busy',busy);
  if(!busy||starting){
   clearTimeout(revealTimer);
   panel.classList.toggle('brief',starting);
-  if(starting)revealTimer=setTimeout(()=>panel.classList.remove('brief'),5500);
+  if(starting)revealTimer=setTimeout(()=>panel.classList.remove('brief'),2200);
  }
  if(title){
   el('lostTitle').textContent=title;
@@ -11913,6 +11984,7 @@ function searching(){
   navigator.onLine===false?'Tjek Wi-Fi på mobilen. Vi prøver igen automatisk.':'Hold KuttiPlay åben på TV’et. Vi prøver automatisk igen.');
 }
 function connect(){
+ if(socket)return;
  clearTimeout(timer);
  clearInterval(pulse);
  if(document.hidden||paused)return;
@@ -11921,11 +11993,12 @@ function connect(){
   return;
  }
  searching();
+ if(!dialing)dialing=performance.now();
  const ws=connectRTC(token);
  socket=ws;
  lastSeen=Date.now();
  pulse=setInterval(()=>{
-  if(ws.readyState===1&&Date.now()-lastSeen>12000)ws.close();
+  if(ws.readyState===1&&Date.now()-lastSeen>5000)ws.close();
   else send('ping');
  },1000);
  ws.onmessage=e=>{
@@ -11955,6 +12028,7 @@ function connect(){
   if(type==='ready'){
    attempts=0;
    connectionPanel(false);
+   connectedIn=performance.now()-dialing;dialing=0;
    remember(key);token=key;
    invitation='';
    let saved=false;
@@ -11988,13 +12062,13 @@ function connect(){
   socket=null;
   if(invitation){token=invitation;invitation=''}
   if(paused){connectionPanel(false,'Forbind til dit TV',el('guide').textContent);return}
-  attempts++;
+  attempts++;retries++;
   searching();
-  timer=setTimeout(connect,Math.min(5000,500*attempts));
+  timer=setTimeout(connect,Math.min(4500,250*2**Math.min(5,attempts-1))+Math.random()*180);
  };
 }
 function findTV(){
- stopReader();
+ dialing=0;stopReader();
  connectionPanel(false);
  paused=false;
  suspend();
@@ -12010,7 +12084,7 @@ window.addEventListener('hashchange',()=>{
  findTV();
 });
 window.addEventListener('offline',()=>{
- if(!paused&&token){suspend();attempts=1;connect()}
+ if(!paused&&token&&socket?.readyState!==1){suspend();attempts=1;searching()}
 });
 window.addEventListener('online',()=>{if(!paused&&!document.body.classList.contains('online'))findTV()});
 const lens=el('lens'),link=el('openTV'),qrCanvas=document.createElement('canvas');
@@ -12117,6 +12191,7 @@ window.addEventListener('pagehide',leaveReader);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)leaveReader()});
 for(const button of document.querySelectorAll('[data-key]')){
  let held=null;
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){held=null;button.classList.remove('hit')}});
  button.onpointerdown=e=>{
   if(held!==null||!document.body.classList.contains('online'))return;
   e.preventDefault();
@@ -12142,7 +12217,17 @@ function suspend(){
  const old=socket;socket=null;old?.close();
  document.body.classList.remove('online');
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();else if(!socket){if(el('lost').hidden)attempts=0;connect()}});
+document.addEventListener('visibilitychange',()=>{clearTimeout(backgroundTimer);clearTimeout(probeTimer);
+ if(document.hidden){
+  remote.stop();send('release');
+  backgroundTimer=setTimeout(()=>{if(document.hidden)suspend()},4500);
+ }else if(!paused){
+  if(socket?.readyState===1){
+   const current=socket,started=Date.now();
+   send('ping');
+   probeTimer=setTimeout(()=>{if(socket===current&&lastSeen<started)current.close()},1200);
+  }else if(!socket){attempts=0;connect()}
+ }});
 window.addEventListener('pagehide',suspend);
 window.addEventListener('pageshow',()=>{if(!socket)connect()});
 connect();
