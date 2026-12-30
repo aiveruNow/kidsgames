@@ -10630,7 +10630,7 @@ const Connect17=(()=>{
 
 'use strict';
 // A tab can stay open for weeks. Load the newest page before connecting, or new games only show arrows.
-const pageBuild='652237b5b3e1';
+const pageBuild='e5652ba7bf76';
 let buildChecked=-1e9;
 async function outdated(code,saved){
  if(performance.now()-buildChecked<15000)return false;
@@ -11243,6 +11243,28 @@ const remote=(()=>{
  const pad=document.createElement('section');
  pad.id='arcadePad';pad.hidden=true;
  pad.innerHTML=`<style>
+ body.mathTurn{background:radial-gradient(ellipse at 50% 40%,#293968,#10162c 74%)}
+ .mathTurn #banner,.mathTurn #tools,.mathTurn #hint{display:none!important}
+ .mathTurn #tiles[data-kind=numbers]{flex:1;align-content:center;justify-items:center;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:auto;gap:clamp(10px,3vmin,26px);max-height:none;max-width:760px;width:100%;margin:auto;padding:0 1vmin}
+ .mathTurn #tiles .equation,.mathTurn #tiles output{grid-column:1/-1;text-align:center}
+ .mathTurn #tiles .equation{font:900 min(17vw,12dvh) monospace;color:#fff9dd;text-shadow:0 .06em #805475;line-height:1.2;margin-bottom:3vmin}
+ .equation:before{content:'♥  VIND ET LIV';display:block;color:#ffda70;letter-spacing:.13em;font:bold clamp(14px,4vmin,24px) monospace;text-shadow:none;margin-bottom:2vmin}
+ .mathTurn #tiles output{color:#e1e9ff;font-weight:800;font-size:clamp(15px,4.6vmin,28px);margin-top:3vmin}
+ .mathTurn #tiles[data-kind=numbers] button:nth-child(n){grid-column:auto;width:100%;height:min(29vw,23dvh,158px);max-height:none;--face:#ffd35b;--edge:#ae561b;color:#34213a;background:linear-gradient(160deg,#fff3,transparent 58%),var(--face);border-radius:clamp(11px,3.8vmin,24px);border:2px solid #fff9;font:900 min(12vw,12dvh,78px) monospace;text-shadow:0 2px #fff4;box-shadow:inset 0 4px #fff5,0 7px var(--edge),0 11px #090e23;transition:transform 85ms ease-out,box-shadow 85ms;touch-action:manipulation;animation:tileIn .22s ease-out backwards;animation-delay:calc(var(--i)*40ms)}
+ .mathTurn #tiles[data-kind=numbers] button:is(:active,.pushed){transform:translateY(6px) scale(.96);box-shadow:inset 0 2px #0001,0 2px var(--edge),0 4px #090e23}
+ .mathTurn #tiles[data-kind=numbers] button.win{--face:#68edb2;--edge:#148061;animation:reward .44s ease-out}
+ .mathTurn #tiles[data-kind=numbers] button.miss{--face:#ff8084;--edge:#ac364f;animation:wobble .32s ease-out}
+ .mathTurn #tiles[data-kind=numbers] button.dim{opacity:.48}
+ @keyframes tileIn{from{opacity:0;transform:translateY(10px)}}
+ @keyframes reward{35%{transform:translateY(-8px) scale(1.05)}70%{transform:translateY(2px)}}
+ @keyframes wobble{20%,60%{transform:translateX(-4px)}40%,80%{transform:translateX(4px)}}
+ @media(orientation:landscape){
+ .mathTurn #tiles[data-kind=numbers]{width:75%;gap:2.6vmin 5vmin}
+ .mathTurn #tiles .equation{font-size:11dvh;margin:0}
+ .mathTurn #tiles output{margin-top:2vmin}
+ .equation:before{margin-bottom:1vmin}
+ }
+ @media(prefers-reduced-motion:reduce){.mathTurn #tiles button{animation:none!important;transition:none!important}}
  body.retroPlay{background:linear-gradient(155deg,#252934,#0c1018)}
  .retroPlay #banner,.retroPlay #hint{display:none!important}
  #arcadePad{flex:1;min-height:0;display:grid;place-items:center;touch-action:none;width:100%;user-select:none;-webkit-touch-callout:none}
@@ -11462,6 +11484,8 @@ const remote=(()=>{
   el('toggle').textContent=manual?'Spil':'Pile';
   tools.hidden=!pad.hidden||quiz||party||(!tiles&&!solo&&!state);
   el('hint').hidden=!tools.hidden;
+  const math=game==='regneliv'&&!grid.hidden&&p.layout==='numbers'&&items.length===3;
+  document.body.classList.toggle('mathTurn',math);
   if(grid.hidden)return;
   if(grid.dataset.round===String(state.round)&&grid.dataset.kind===p.layout)return;
   grid.dataset.round=state.round;
@@ -11470,13 +11494,40 @@ const remote=(()=>{
   grid.style.setProperty('--wide',Math.min(items.length,items.length<=6?6:items.length<=12?Math.ceil(items.length/2):Math.ceil(items.length/3)));
   grid.replaceChildren();
   const ticket=state.round;
+  const result=math&&p.result;
+  let waiting=false;
+  if(math){
+   const sum=document.createElement('div');
+   sum.className='equation';sum.textContent=p.title;grid.append(sum);
+  }
   items.forEach((v,i)=>{
    const b=document.createElement('button');
    b.textContent=String(v).slice(0,10);
    b.style.setProperty('--i',i%5);
-   b.onclick=()=>{if(state?.round===ticket){sound();send('p'+ticket+':'+i)}};
+   if(result){
+    b.className=i===result.correct?'win':i===result.picked?'miss':'dim';
+    b.setAttribute('aria-disabled','true');
+   }else{
+    if(math){
+     b.onpointerdown=()=>b.classList.add('pushed');
+     b.onpointercancel=b.onpointerleave=b.onpointerup=()=>b.classList.remove('pushed');
+    }
+    b.onclick=()=>{
+     if(state?.round!==ticket||waiting)return;
+     if(math){
+      waiting=true;b.classList.add('pushed');
+      setTimeout(()=>{waiting=false;b.classList.remove('pushed')},650);
+     }
+     sound();send('p'+ticket+':'+i);
+    };
+   }
    grid.append(b);
   });
+  if(math){
+   const msg=document.createElement('output');
+   msg.textContent=!result?'Vælg dit svar':result.picked===result.correct?'Flot! Du vandt et liv ♥':'Svaret er '+items[result.correct]+'. Vi starter forfra.';
+   grid.append(msg);
+  }
  }
  function layout(data){
   if(data&&(data.game!==game||data.profile?.version!==1||!Array.isArray(data.items)||data.items.length>30||!Number.isSafeInteger(data.round)))return;
