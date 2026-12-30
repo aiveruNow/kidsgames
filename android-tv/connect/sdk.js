@@ -8,17 +8,39 @@ const remote=(()=>{
  const pad=document.createElement('section');
  pad.id='arcadePad';pad.hidden=true;
  pad.innerHTML=`<style>
- #arcadePad{flex:1;display:grid;align-content:center;justify-items:center;gap:4vmin;touch-action:none}
- #arcadePad div{display:flex;gap:3vmin}
- #arcadePad button{width:min(25vw,17dvh);height:min(25vw,17dvh);border-radius:30%;font-size:clamp(18px,5vmin,30px);background:#334674;box-shadow:0 6px #152348;touch-action:none}
- #arcadePad .jumpKey{background:#75f5cb;color:#102537;box-shadow:0 6px #239c90}
- #arcadePad .runKey{background:#ffcf61;color:#352451;box-shadow:0 6px #be753b}
- #arcadePad .smallKey{height:44px;width:110px;border-radius:22px;font-size:16px;box-shadow:none;background:#ffffff20}
- #arcadePad button.held{transform:translateY(5px);box-shadow:none;filter:brightness(.86)}
- @media(orientation:landscape){#arcadePad{grid-template-columns:1fr 1fr;align-items:center;gap:2vmin}#arcadePad button{width:min(12vw,22dvh);height:min(12vw,22dvh)}#arcadePad div:last-child{grid-column:span 2}}
- </style><div><button data-bit="1" aria-label="Venstre">◀</button><button data-bit="4" aria-label="Ned">▼</button><button data-bit="2" aria-label="Højre">▶</button></div>
- <div><button data-bit="16" class="runKey">Løb</button><button data-bit="8" class="jumpKey">Hop</button></div>
- <div><button data-bit="32" class="smallKey">Start</button><button data-bit="64" class="smallKey">Pause</button></div>`;
+ body.retroPlay{background:linear-gradient(155deg,#252934,#0c1018)}
+ .retroPlay #banner,.retroPlay #hint{display:none!important}
+ #arcadePad{flex:1;min-height:0;display:grid;place-items:center;touch-action:none;width:100%;user-select:none;-webkit-touch-callout:none}
+ #arcadePad .shell{width:min(100%,155dvh,940px);height:min(57vw,64dvh,450px);background:#252528;box-shadow:inset 0 0 0 1.7vmin #dfded7,0 1.1vmin #87888a,0 3vmin 4vmin #0006;display:grid;grid-template-columns:37% 26% 37%;grid-template-rows:28% 72%;align-items:center;justify-items:center;border-radius:3vmin;position:relative}
+ #arcadePad em{grid-column:3;color:#ff4543;font:bold italic clamp(15px,4.7vmin,32px) system-ui;letter-spacing:-.04em}
+ #arcadePad button{touch-action:none;padding:0;border:0;border-radius:0;color:#fff;box-shadow:none;background:none;transform:none;font:bold clamp(13px,3.8vmin,26px) system-ui}
+ #arcadePad .cross{grid-area:1/1/3/2;position:relative;width:min(28vw,43dvh,242px);aspect-ratio:1;margin-top:12%}
+ #arcadePad .cross:before,#arcadePad .cross:after{content:'';position:absolute;inset:0;background:#e5e3db;clip-path:polygon(32% 0,68% 0,68% 32%,100% 32%,100% 68%,68% 68%,68% 100%,32% 100%,32% 68%,0 68%,0 32%,32% 32%)}
+ #arcadePad .cross:after{inset:2.5%;background:radial-gradient(circle,#08090b 0 13%,#35363a 14%,#101013 18%);pointer-events:none}
+ #arcadePad .cross button{position:absolute;width:43%;height:43%;z-index:2;color:#8e9096;font-size:5vmin}
+ #arcadePad .cross .held{color:white;text-shadow:0 0 12px white}
+ #arcadePad .left{top:29%;left:-4%}#arcadePad .right{top:29%;right:-4%}#arcadePad .down{bottom:-4%;left:29%}#arcadePad .up{top:-4%;left:29%}
+ #arcadePad .middle{grid-area:1/2/3/3;width:100%;height:92%;background:repeating-linear-gradient(#777779 0 11%,transparent 11% 15%);display:flex;align-items:center;padding-top:12%}
+ #arcadePad .middle button{width:50%;height:clamp(50px,15vmin,95px);background:#dad9d2;color:#a41b28;font:900 clamp(10px,2.7vmin,20px) monospace;text-transform:uppercase}
+ #arcadePad .middle button:after{content:'';width:68%;height:3.4vmin;border-radius:2vmin;background:#1f1f22;box-shadow:0 .6vmin #888}
+ #arcadePad .middle button.held:after{transform:translateY(.5vmin);box-shadow:none}
+ #arcadePad .actions{grid-area:2/3;display:flex;gap:2vmin}
+ #arcadePad .actions button{width:min(13vw,20dvh,122px);height:auto;gap:2vmin}
+ #arcadePad .actions b{width:100%;aspect-ratio:1;background:radial-gradient(circle at 50% 50%,#ff5750,#df102a 63%,#8c0f1b 65% 69%,#e0dfd9 70%);display:grid;place-items:center;font-size:6vmin;border-radius:10%;text-shadow:0 2px #911}
+ #arcadePad .actions .held b{transform:translateY(.65vmin);filter:brightness(.76)}
+ @media(orientation:portrait){
+ #arcadePad .shell{height:min(109vw,64dvh);grid-template-columns:50% 50%;grid-template-rows:22% 52% 26%}
+ #arcadePad em{grid-area:1/1/2/3;font-size:6vmin}
+ #arcadePad .cross{grid-area:2/1;width:min(37vw,27dvh);margin:0}
+ #arcadePad .actions{grid-area:2/2;transform:rotate(-8deg)}
+ #arcadePad .actions button{width:min(18vw,13dvh);transform:rotate(8deg)}
+ #arcadePad .actions .jumpKey{margin-top:-4vw}
+ #arcadePad .middle{grid-area:3/1/4/3;width:56%;padding:0;background:none;align-self:start}
+ #arcadePad .middle button{font-size:3.4vw;border-radius:1vw}
+ }
+ </style><div class="shell"><em>Regneliv</em><div class="cross"><button class="left" data-bit="1" aria-label="Venstre">◀︎</button><button class="up" data-bit="8" aria-label="Hop">▲</button><button class="down" data-bit="4" aria-label="Ned">▼</button><button class="right" data-bit="2" aria-label="Højre">▶︎</button></div>
+ <div class="middle"><button data-bit="64">Pause</button><button data-bit="32">Start</button></div>
+ <div class="actions"><button data-bit="16" class="runKey"><b>B</b>Løb</button><button data-bit="8" class="jumpKey"><b>A</b>Hop</button></div></div>`;
  controls.before(pad);
  const fingers=new Map();
  let refresh;
@@ -162,11 +184,12 @@ const remote=(()=>{
   const drawing=window.kuttiDraw?.render(quiz?null:state);
   const party=kuttiParty.render(quiz?null:state);
   pad.hidden=quiz||game!=="regneliv"||p.layout!=="arcade";
+  document.body.classList.toggle('retroPlay',!pad.hidden);
   controls.hidden=!pad.hidden||quiz||!grid.hidden||!!speech||!!drawing||party;
   controls.classList.toggle('solo',solo&&!manual);
   el('toggle').hidden=quiz||!(tiles||solo);
   el('toggle').textContent=manual?'Spil':'Pile';
-  tools.hidden=quiz||party||(!tiles&&!solo&&!state);
+  tools.hidden=!pad.hidden||quiz||party||(!tiles&&!solo&&!state);
   el('hint').hidden=!tools.hidden;
   if(grid.hidden)return;
   if(grid.dataset.round===String(state.round)&&grid.dataset.kind===p.layout)return;
