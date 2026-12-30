@@ -203,8 +203,17 @@ body[data-theme=jungle]{background:radial-gradient(ellipse at 50% 55%,#398e6166,
  #lost.reading #lens{width:min(52dvh,100%);margin:0 auto}
  #lost.reading button{min-height:42px;margin-top:6px}
 }
-body.online::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:90;box-shadow:inset 0 0 0 2px var(--seat);border-radius:8px;opacity:.78}
-body.online main>header #status{color:var(--seat);font-variant-numeric:tabular-nums}
+html{height:100%;background:#070b17;overscroll-behavior:none}
+body{min-height:100%;overscroll-behavior:none}
+@media(display-mode:standalone){
+ body,main{height:100%;height:max(100%,100dvh)}
+}
+body.online::after{content:'';position:fixed;inset:5px;pointer-events:none;z-index:90;box-shadow:inset 0 0 0 1.5px var(--seat);border-radius:16px;opacity:.72}
+@media(display-mode:standalone){
+ body.online::after{position:absolute;top:max(5px,env(safe-area-inset-top));bottom:max(5px,env(safe-area-inset-bottom));left:max(5px,env(safe-area-inset-left));right:max(5px,env(safe-area-inset-right))}
+ body:not(.retroPlay) main{padding-top:max(18px,calc(env(safe-area-inset-top) + 10px));padding-bottom:max(18px,calc(env(safe-area-inset-bottom) + 10px))}
+}
+#status svg{display:inline-block;width:32px;height:26px;vertical-align:middle;color:var(--seat)}
 </style>
 <div id="splash" aria-hidden="true"><img src="./remote-192.png" alt=""><strong>Kutti<span>Play</span> Remote</strong></div>
 <dialog id="instructions">
@@ -10648,7 +10657,7 @@ const Connect17=(()=>{
 
 'use strict';
 // A tab can stay open for weeks. Load the newest page before connecting, or new games only show arrows.
-const pageBuild='889bc73fd952';
+const pageBuild='754264dbdd4f';
 let buildChecked=-1e9;
 async function outdated(code,saved){
  if(performance.now()-buildChecked<15000)return false;
@@ -11701,7 +11710,10 @@ function connect(){
    try{localStorage.setItem(storageKey,key);saved=localStorage.getItem(storageKey)===key}catch{}
    try{history.replaceState(null,'',location.pathname)}catch{}
    document.body.style.setProperty('--seat',['#ff737b','#65aeff','#ffd23f','#62da8b'][player-1]||'#61eed2');
-   el('status').textContent='● P'+player+' · '+(['Rød','Blå','Gul','Grøn'][player-1]||'Spiller')+(saved?'':' · Ikke gemt');
+   const status=el('status');
+   status.innerHTML='<svg viewBox="0 0 28 22" role="img"><path fill="currentColor" d="M8 3Q3 3 2 10L1 16Q.5 22 6 19L10 15H18L22 19Q27.5 22 27 16L26 10Q25 3 20 3Z"/><path stroke="#091524" stroke-width="2" stroke-linecap="round" d="M6 9h5M8.5 6.5v5"/><g fill="#091524"><circle cx="18" cy="10" r="1.4"/><circle cx="21.5" cy="7.5" r="1.4"/></g></svg>';
+   status.firstChild.setAttribute('aria-label','Spiller '+player+' online');
+   if(!saved)status.append(' · Ikke gemt');
    document.body.classList.add('online');
    showQuiz(null);mode(game);
    if(!standalone&&saved){
