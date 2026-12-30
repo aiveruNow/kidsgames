@@ -20,3 +20,10 @@
 #picker #tvNote{color:#ffdc91}
 #picker #tvShowCode{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;margin:-5px 0 20px;background:#61eed21a;color:#71f2dc;border:1px solid #61eed245}
 body:not(.online) #picker #tvShowCode{display:none}
+
+#tvStats{margin-top:16px;font-size:14px;color:#b9d1e2}
+#tvStats summary{cursor:pointer;padding:9px 0}
+#tvMetrics{display:block;line-height:1.55}
+body.seeking::after{content:'';position:fixed;inset:5px;border:2px solid var(--seat,#61eed2);border-radius:16px;pointer-events:none;z-index:11;animation:seek 1.1s ease-in-out infinite alternate}
+@keyframes seek{from{opacity:.15}to{opacity:.85}}
+@media(prefers-reduced-motion:reduce){body.seeking::after{animation:none}}
