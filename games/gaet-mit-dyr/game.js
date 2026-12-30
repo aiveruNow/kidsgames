@@ -14,7 +14,10 @@ const animals=[['🐘','en elefant'],['🦒','en giraf'],['🦁','en løve'],['�
 const remote=window.KuttiRemote,ready=typeof remote?.players==='function';
 const {tone}=KidsSynth.create(()=>false);
 // Inspiration for the player who asks.
-const hints=['Er det et pattedyr?','Har det en hale?','Kan det flyve?','Bor det i vand?','Er det større end en hund?','Har det pels?','Spiser det kød?','Kan man have det derhjemme?','Lægger det æg?','Har det fire ben?','Bor det i Afrika?','Kan det hoppe?'];
+const hints=[['tail','Har det en hale?'],['wing','Kan det flyve?'],['water','Bor det i vand?'],['big','Er det stort?'],['fur','Har det pels?'],['meat','Spiser det kød?'],
+ ['home','Kan man have det derhjemme?'],['egg','Lægger det æg?'],['legs','Har det fire ben?'],['family','Er det et pattedyr?'],['sun','Bor det i Afrika?'],['jump','Kan det hoppe?']];
+// Three new pictures every turn.
+const ideas=()=>[0,1,2].map(i=>hints[(hint*3+i)%hints.length]).map(([icon,text])=>({icon,text}));
 let hint=0;
 const later=ms=>new Promise(done=>setTimeout(done,ms));
 
@@ -122,35 +125,38 @@ async function finish(p){
   update();
  }else turn();
 }
-// What each phone shows. Only the actor's screen contains the secret.
+// What each phone shows. Only the actor's screen contains the secret, and say, which is read aloud, never does.
+// Pictures and icons are drawn by the phone (android-tv/connect/party.js). Older phone pages show the words alone.
 function screen(p){
- if(!p.joined)return {title:'Du er '+p.color.name.toLowerCase(),text:'Vil du være med i Gæt mit dyr?',buttons:['Jeg er med!'],exit:phase==='lobby'};
+ if(!p.joined)return {title:'Du er '+p.color.name.toLowerCase(),text:'Vil du være med i Gæt mit dyr?',art:'wave',who:p.n-1,buttons:['Jeg er med!'],icons:['play'],say:'Du er '+p.color.name.toLowerCase()+'. Tryk på den grønne knap for at være med.',exit:phase==='lobby'};
  if(phase==='lobby')return joined().length<2
-  ?{title:'Du er med!',text:'Venter på en spiller mere …',exit:true}
-  :{title:'Du er med!',text:'Tryk, når alle er klar.',buttons:['Start spillet'],exit:true};
+  ?{title:'Du er med!',text:'Venter på en spiller mere …',art:'sit',who:p.n-1,say:'Du er med! Vi venter på en spiller mere.',exit:true}
+  :{title:'Du er med!',text:'Tryk, når alle er klar.',art:'sit',who:p.n-1,buttons:['Start spillet'],icons:['play'],say:'Er alle klar? Så tryk på den grønne knap.',exit:true};
  const who=actor.color.name;
  if(phase==='ready')return p===actor
-  ?{title:'Du tænker på '+animal[1],text:'Hemmeligt! Sig det ikke til nogen.',image:picture(animal[0]),alt:animal[1],buttons:['Jeg er klar','Et andet dyr']}
-  :{title:who+' tænker på et dyr',text:'Find på et godt spørgsmål.'};
+  ?{title:'Du tænker på '+animal[1],text:'Hemmeligt! Sig det ikke til nogen.',image:picture(animal[0]),alt:animal[1],buttons:['Jeg er klar','Et andet dyr'],icons:['play','swap'],say:'Det er dit hemmelige dyr. Sig det ikke til nogen! Tryk på den grønne knap, når du er klar. Tryk på den grå knap for at få et andet dyr.'}
+  :{title:who+' tænker på et dyr',text:'Find på et godt spørgsmål.',art:'think',who:actor.n-1,say:who+' tænker på et dyr. Hvad mon det er?'};
  if(['ask','guess','said'].includes(phase)){
   const name=asker.color.name;
   if(p===actor){
    const mine={image:picture(animal[0]),alt:animal[1]};
-   if(phase==='ask')return {...mine,title:name+' spørger',text:'Passer det på '+animal[1]+'?',buttons:['Ja','Nej'],even:true};
-   if(phase==='guess')return {...mine,title:'Gættede '+name.toLowerCase()+' rigtigt?',text:'Det er '+animal[1]+'.',buttons:['Ja, rigtigt!','Nej'],even:true};
+   if(phase==='ask')return {...mine,title:name+' spørger',text:'Passer det på '+animal[1]+'?',buttons:['Ja','Nej'],icons:['yes','no'],even:true,say:name+' spørger om dit dyr. Tryk på grøn for ja, og rød for nej.'};
+   if(phase==='guess')return {...mine,title:'Gættede '+name.toLowerCase()+' rigtigt?',text:'Det er '+animal[1]+'.',buttons:['Ja, rigtigt!','Nej'],icons:['yes','no'],even:true,say:name+' gætter. Er det dit dyr? Tryk på grøn for ja, og rød for nej.'};
    return {...mine,title:said+'!',text:'Næste spørgsmål kommer nu.'};
   }
   if(p===asker){
-   if(phase==='ask')return {title:'Stil et spørgsmål',text:'For eksempel: '+hints[hint%hints.length],buttons:['Jeg vil gætte','Pas']};
-   if(phase==='guess')return {title:'Sig dit gæt højt!',text:who+' svarer på sin telefon.'};
-   return {title:said+'!',text:''};
+   if(phase==='ask')return {title:'Din tur! Spørg om noget',text:'For eksempel: '+ideas()[0].text,ideas:ideas(),buttons:['Jeg vil gætte','Pas'],icons:['guess','skip'],
+    say:'Det er din tur. Stil et spørgsmål, eller tryk på et billede for at få en idé. Ved du, hvad det er? Så tryk på den gule pære.'};
+   if(phase==='guess')return {title:'Sig dit gæt højt!',text:who+' svarer på sin telefon.',art:'guess',who:p.n-1,say:'Sig højt, hvilket dyr du tror, det er.'};
+   return {title:said+'!',text:'',art:said==='Ja'?'yes':'no'};
   }
-  if(p.passed)return {title:'Du har meldt pas',text:'Svaret kommer, når runden er slut.'};
-  return {title:phase==='said'?said+'!':phase==='guess'?name+' gætter':name+' spørger',text:'Lyt godt efter. Det bliver snart din tur.'};
+  if(p.passed)return {title:'Du har meldt pas',text:'Svaret kommer, når runden er slut.',art:'sleep',who:p.n-1,say:'Du har meldt pas. Snart får du svaret.'};
+  return {title:phase==='said'?said+'!':phase==='guess'?name+' gætter':name+' spørger',text:'Lyt godt efter. Det bliver snart din tur.',
+   ...phase==='said'?{art:said==='Ja'?'yes':'no'}:{art:phase,who:asker.n-1,say:name+(phase==='guess'?' gætter nu.':' stiller et spørgsmål. Lyt godt efter.')}};
  }
- if(phase==='reveal')return {title:p.gain?'+'+p.gain+' point!':'Det var '+animal[1],text:p.gain?'Det var '+animal[1]+'.':'',image:picture(animal[0]),alt:animal[1]};
+ if(phase==='reveal')return {title:p.gain?'+'+p.gain+' point!':'Det var '+animal[1],text:p.gain?'Det var '+animal[1]+'.':'',image:picture(animal[0]),alt:animal[1],bananas:p.gain,say:'Det var '+animal[1]+'.'+(p.gain?' Du får '+p.gain+' point.':'')};
  const best=Math.max(...joined().map(q=>q.score));
- return {title:p.score===best?'Du vandt! 🏆':'Godt spillet!',text:p.score+' point',buttons:['Spil igen'],exit:true};
+ return {title:p.score===best?'Du vandt!':'Godt spillet!',text:p.score+' point',art:p.score===best?'cup':'wave',who:p.n-1,buttons:['Spil igen'],icons:['play'],say:(p.score===best?'Du vandt!':'Godt spillet!')+' Tryk på den grønne knap for at spille igen.',exit:true};
 }
 let seq=Date.now();
 const rounds=[],sent=[];
