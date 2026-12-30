@@ -22,6 +22,7 @@ for old,new in [
     ("if(!token){token=invitation;invitation=''}","if(invitation){token=invitation;invitation=''}"),
     ("if(token&&!paused)invitation=next;\n else {token=next;invitation=''}","token=next;invitation=''")
 ]:
+    if old.startswith(("url.protocol", "url.pathname")) and "function acceptQR(" in page: continue
     assert old in page,old
     page=page.replace(old,new)
 build=hashlib.sha256(page.encode()).hexdigest()[:12]
