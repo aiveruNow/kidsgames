@@ -11,42 +11,78 @@ const remote=(()=>{
  body.retroPlay{background:linear-gradient(155deg,#252934,#0c1018)}
  .retroPlay #banner,.retroPlay #hint{display:none!important}
  #arcadePad{flex:1;min-height:0;display:grid;place-items:center;touch-action:none;width:100%;user-select:none;-webkit-touch-callout:none}
- #arcadePad .shell{width:min(100%,155dvh,940px);height:min(57vw,64dvh,450px);background:#252528;box-shadow:inset 0 0 0 1.7vmin #dfded7,0 1.1vmin #87888a,0 3vmin 4vmin #0006;display:grid;grid-template-columns:37% 26% 37%;grid-template-rows:28% 72%;align-items:center;justify-items:center;border-radius:3vmin;position:relative}
- #arcadePad em{grid-column:3;color:#ff4543;font:bold italic clamp(15px,4.7vmin,32px) system-ui;letter-spacing:-.04em}
- #arcadePad button{touch-action:none;padding:0;border:0;border-radius:0;color:#fff;box-shadow:none;background:none;transform:none;font:bold clamp(13px,3.8vmin,26px) system-ui}
- #arcadePad .cross{grid-area:1/1/3/2;position:relative;width:min(28vw,43dvh,242px);aspect-ratio:1;margin-top:12%}
- #arcadePad .cross:before,#arcadePad .cross:after{content:'';position:absolute;inset:0;background:#e5e3db;clip-path:polygon(32% 0,68% 0,68% 32%,100% 32%,100% 68%,68% 68%,68% 100%,32% 100%,32% 68%,0 68%,0 32%,32% 32%)}
- #arcadePad .cross:after{inset:2.5%;background:radial-gradient(circle,#08090b 0 13%,#35363a 14%,#101013 18%);pointer-events:none}
- #arcadePad .cross button{position:absolute;width:43%;height:43%;z-index:2;color:#8e9096;font-size:5vmin}
- #arcadePad .cross .held{color:white;text-shadow:0 0 12px white}
- #arcadePad .left{top:29%;left:-4%}#arcadePad .right{top:29%;right:-4%}#arcadePad .down{bottom:-4%;left:29%}#arcadePad .up{top:-4%;left:29%}
- #arcadePad .middle{grid-area:1/2/3/3;width:100%;height:92%;background:repeating-linear-gradient(#777779 0 11%,transparent 11% 15%);display:flex;align-items:center;padding-top:12%}
- #arcadePad .middle button{width:50%;height:clamp(50px,15vmin,95px);background:#dad9d2;color:#a41b28;font:900 clamp(10px,2.7vmin,20px) monospace;text-transform:uppercase}
- #arcadePad .middle button:after{content:'';width:68%;height:3.4vmin;border-radius:2vmin;background:#1f1f22;box-shadow:0 .6vmin #888}
- #arcadePad .middle button.held:after{transform:translateY(.5vmin);box-shadow:none}
- #arcadePad .actions{grid-area:2/3;display:flex;gap:2vmin}
- #arcadePad .actions button{width:min(13vw,20dvh,122px);height:auto;gap:2vmin}
- #arcadePad .actions b{width:100%;aspect-ratio:1;background:radial-gradient(circle at 50% 50%,#ff5750,#df102a 63%,#8c0f1b 65% 69%,#e0dfd9 70%);display:grid;place-items:center;font-size:6vmin;border-radius:10%;text-shadow:0 2px #911}
- #arcadePad .actions .held b{transform:translateY(.65vmin);filter:brightness(.76)}
+ .retroPlay main{overscroll-behavior:none;touch-action:none}
+ #arcadePad .shell{width:100%;height:min(64dvh,480px);max-height:100%;border-radius:4vmin;background:linear-gradient(155deg,#36363b,#1b1b20);box-shadow:inset 0 0 0 1.1vmin #dfded7,0 .75vmin #87888a,0 3vmin 4vmin #0006;display:grid;grid-template-columns:37% 26% 37%;align-items:center;justify-items:center}
+ #arcadePad button{touch-action:none;padding:0;border:0;border-radius:0;color:white;box-shadow:none;background:none;transform:none;font:bold clamp(14px,4vmin,25px) system-ui}
+ #arcadePad .stick{position:relative;width:min(30vw,52dvh,275px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#121216 45%,#212126 62%,#111115 63% 65%,#55555b 66%,#16161a 69%);box-shadow:0 2px 2px #ffffff38,inset 0 3px 4px #000;touch-action:none}
+ #arcadePad .stick i{position:absolute;inset:23%;border-radius:50%;pointer-events:none;background:radial-gradient(circle at 54% 60%,#37373d 20%,#2b2b30 50%,#49494e 57%,#626268 62%,#151519 68%);box-shadow:0 1.4vmin 2vmin #000b;transition:transform .12s ease-out}
+ #arcadePad .stick.active i{transition:none;box-shadow:0 .6vmin 1.5vmin #000c,0 0 0 2px #ff5750}
+ #arcadePad .stick span{position:absolute;inset:6%;transform:rotate(var(--angle));pointer-events:none}
+ #arcadePad .stick span:before{content:'';display:block;margin:auto;width:9%;height:6%;background:#c1c1c6;clip-path:polygon(50% 0,100% 100%,0 100%)}
+ #arcadePad .stick span.lit:before{background:#ff554f}
+ #arcadePad .middle{display:grid;width:100%;grid-template-columns:1fr 1fr;gap:3vmin 1.8vmin;align-items:center}
+ #arcadePad em{grid-column:span 2;text-align:center;color:#ff5750;font:900 italic clamp(18px,6vmin,38px) system-ui;letter-spacing:-.05em}
+ #arcadePad .middle button{height:max(46px,13vmin);background:#dad9d2;border-radius:1.6vmin;color:#871624;font:900 clamp(11px,3vmin,20px) monospace;text-transform:uppercase}
+ #arcadePad .middle button:after{content:'';width:65%;height:3vmin;border-radius:2vmin;background:#1f1f22;box-shadow:0 .5vmin #888}
+ #arcadePad .middle button.held:after,#arcadePad .middle button:active:after{transform:translateY(.5vmin);box-shadow:none}
+ #arcadePad .actions{display:flex;align-items:center;gap:min(4vw,8dvh)}
+ #arcadePad .actions button{width:min(12vw,23dvh,120px);gap:1.6vmin}
+ #arcadePad .runKey{margin-top:11vmin}
+ #arcadePad .jumpKey{margin-bottom:11vmin}
+ #arcadePad .actions b{width:100%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 42% 32%,#ff6358,#e10b23 65%,#99091c);box-shadow:0 1vmin #760514,0 .5vmin 0 1.5vmin #111115,0 .6vmin 0 1.7vmin #69696c;display:grid;place-items:center;font-size:7vmin;text-shadow:0 2px #911;pointer-events:none}
+ #arcadePad .actions .held b{transform:translateY(.8vmin);filter:brightness(.76)}
  @media(orientation:portrait){
- #arcadePad .shell{height:min(109vw,64dvh);grid-template-columns:50% 50%;grid-template-rows:22% 52% 26%}
- #arcadePad em{grid-area:1/1/2/3;font-size:6vmin}
- #arcadePad .cross{grid-area:2/1;width:min(37vw,27dvh);margin:0}
- #arcadePad .actions{grid-area:2/2;transform:rotate(-8deg)}
- #arcadePad .actions button{width:min(18vw,13dvh);transform:rotate(8deg)}
- #arcadePad .actions .jumpKey{margin-top:-4vw}
- #arcadePad .middle{grid-area:3/1/4/3;width:56%;padding:0;background:none;align-self:start}
- #arcadePad .middle button{font-size:3.4vw;border-radius:1vw}
+ #arcadePad .shell{height:min(118vw,65dvh);grid-template-columns:51% 49%;grid-template-rows:33% 67%}
+ #arcadePad .middle{grid-area:1/1/2/3;width:58%;gap:2vmin 5vmin}
+ #arcadePad .stick{width:min(39vw,28dvh)}
+ #arcadePad .actions{flex-direction:column-reverse;gap:min(4vw,2.4dvh)}
+ #arcadePad .actions button{width:min(18vw,11dvh);margin:0;gap:1.5vmin}
+ #arcadePad .actions .jumpKey{margin-left:14vw}
+ #arcadePad .actions .runKey{margin-right:14vw}
  }
- </style><div class="shell"><em>Regneliv</em><div class="cross"><button class="left" data-bit="1" aria-label="Venstre">◀︎</button><button class="up" data-bit="8" aria-label="Hop">▲</button><button class="down" data-bit="4" aria-label="Ned">▼</button><button class="right" data-bit="2" aria-label="Højre">▶︎</button></div>
- <div class="middle"><button data-bit="64">Pause</button><button data-bit="32">Start</button></div>
+ </style><div class="shell"><div class="stick" role="group" aria-label="Joystick. Træk til siden for at gå, op for at hoppe og ned for at dukke."><span style="--angle:0deg"></span><span style="--angle:90deg"></span><span style="--angle:180deg"></span><span style="--angle:270deg"></span><i></i></div>
+ <div class="middle"><em>Regneliv</em><button data-bit="64">Pause</button><button data-bit="32">Start</button></div>
  <div class="actions"><button data-bit="16" class="runKey"><b>B</b>Løb</button><button data-bit="8" class="jumpKey"><b>A</b>Hop</button></div></div>`;
  controls.before(pad);
  const fingers=new Map();
+ const stick=pad.querySelector('.stick'),cap=stick.querySelector('i'),arrows=stick.querySelectorAll('span');
+ let owner=null,box,axis=0;
+ function center(){
+  owner=null;axis=0;stick.classList.remove('active');cap.style.transform='';
+  arrows.forEach(a=>a.classList.remove('lit'));
+ }
+ function move(e){
+  if(e.pointerId!==owner)return;
+  const r=box.width/2,x=(e.clientX-box.left)/r-1,y=(e.clientY-box.top)/r-1;
+  const length=Math.hypot(x,y),scale=r*.42/Math.max(.42,length);
+  cap.style.transform='translate('+x*scale+'px,'+y*scale+'px)';
+  let bits=0;
+  if(length>(axis ? .14 : .21)){
+   if(Math.abs(x)>length*.45)bits|=x<0?1:2;
+   if(y< -length*.66)bits|=8;
+   if(y>length*.8)bits|=4;
+  }
+  if(bits===axis)return;
+  axis=bits;
+  arrows.forEach((a,i)=>a.classList.toggle('lit',!!(bits&[8,2,4,1][i])));
+  sendMask();
+ }
+ stick.onpointerdown=e=>{
+  if(owner!==null||pad.hidden||!state)return;
+  e.preventDefault();stick.setPointerCapture(e.pointerId);
+  owner=e.pointerId;box=stick.getBoundingClientRect();stick.classList.add('active');move(e);
+ };
+ stick.onpointermove=move;
+ stick.onpointerup=stick.onpointercancel=stick.onlostpointercapture=e=>{
+  if(owner===e.pointerId){center();sendMask()}
+ };
+ window.addEventListener('blur',clearPad);
+ window.addEventListener('orientationchange',clearPad);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)clearPad()});
  let refresh;
  function sendMask(){
   if(!state||pad.hidden)return;
-  let mask=0;
+  let mask=axis;
   for(const key of fingers.values())mask|=Number(key.dataset.bit);
   send('p'+state.round+':'+mask);
   clearInterval(refresh);
@@ -55,7 +91,7 @@ const remote=(()=>{
  function clearPad(){
   clearInterval(refresh);
   for(const key of fingers.values())key.classList.remove('held');
-  if(fingers.size){fingers.clear();sendMask()}
+  const moving=axis||fingers.size;center();fingers.clear();if(moving)sendMask()
  }
  for(const key of pad.querySelectorAll('button')){
   key.onpointerdown=e=>{
