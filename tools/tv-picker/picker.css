@@ -18,3 +18,5 @@
 #tvJoin{background:#61eed2;color:#041627;padding:0 16px}
 #picker #tvScan{width:100%;background:#ffffff0c}
 #picker #tvNote{color:#ffdc91}
+#picker #tvShowCode{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;margin:-5px 0 20px;background:#61eed21a;color:#71f2dc;border:1px solid #61eed245}
+body:not(.online) #picker #tvShowCode{display:none}
