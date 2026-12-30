@@ -193,6 +193,16 @@ body[data-theme=jungle]{background:radial-gradient(ellipse at 50% 55%,#398e6166,
 @keyframes kpSpin{to{transform:rotate(360deg)}}
 @keyframes kpEnter{from{transform:scale(.96);opacity:0}}
 @media(prefers-reduced-motion:reduce){#lost article,.signal:before{animation:none}}
+#lens{display:block;width:min(100%,36dvh);aspect-ratio:1;object-fit:cover;margin:14px auto 0;border-radius:16px;outline:2px solid #61eed2;background:#071225}
+#lost.reading :is(#retry,#scan,small){display:none}
+#lost #takePhoto{min-height:44px;background:transparent;box-shadow:none;border:0;color:#a6e8ed}
+#openTV{display:block;background:#61eed2;color:#092332;padding:14px;border-radius:14px;margin-top:12px;overflow-wrap:anywhere}
+@media(orientation:landscape) and (max-height:520px){
+ #lost.reading article{width:min(96%,680px);display:grid;grid-template-columns:42% 1fr;gap:6px 18px;align-items:center;padding:12px}
+ #lost.reading #reader{grid-column:1;grid-row:1/4}
+ #lost.reading #lens{width:min(52dvh,100%);margin:0 auto}
+ #lost.reading button{min-height:42px;margin-top:6px}
+}
 </style>
 <div id="splash" aria-hidden="true"><img src="./remote-192.png" alt=""><strong>Kutti<span>Play</span> Remote</strong></div>
 <dialog id="instructions">
@@ -274,10 +284,16 @@ body[data-theme=jungle]{background:radial-gradient(ellipse at 50% 55%,#398e6166,
 <div class="signal" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="2" y="4" width="20" height="14" rx="3"/><path d="M8 21h8m-4-3v3"/></svg></div>
 <h2 id="lostTitle">Forbindelsen er afbrudt</h2>
 <p id="guide" role="status">Åbn KuttiPlay på TV’et, og brug samme Wi-Fi.</p>
+<div id="reader" hidden>
+<video id="lens" muted playsinline autoplay aria-label="Kamera til QR-kode"></video>
+<button id="cancelScan">Annuller</button>
+</div>
+<a id="openTV" hidden rel="noreferrer"></a>
 <button id="retry">Find mit TV igen</button>
 <button id="scan">Scan ny QR-kode</button>
-<input hidden id="photo" type="file" accept="image/*" capture="environment">
-<small>Vælg Connect på TV’et, og tag et billede af QR-koden. Billedet bliver på mobilen.</small>
+<button id="takePhoto">Brug et billede</button>
+<input hidden id="photo" type="file" accept="image/*">
+<small>Vis QR-koden i Connect på TV’et. Billeder læses kun på din enhed.</small>
 </article></section>
 <script>/*! jsQR 1.4.0 -                                  Apache License
                            Version 2.0, January 2004
@@ -10630,7 +10646,7 @@ const Connect17=(()=>{
 
 'use strict';
 // A tab can stay open for weeks. Load the newest page before connecting, or new games only show arrows.
-const pageBuild='e5652ba7bf76';
+const pageBuild='21a38d371ac6';
 let buildChecked=-1e9;
 async function outdated(code,saved){
  if(performance.now()-buildChecked<15000)return false;
@@ -11661,6 +11677,7 @@ function connect(){
  };
 }
 function findTV(){
+ stopReader();
  connectionPanel(false);
  paused=false;
  suspend();
@@ -11679,45 +11696,108 @@ window.addEventListener('offline',()=>{
  if(!paused&&token){suspend();attempts=1;connect()}
 });
 window.addEventListener('online',()=>{if(!paused&&!document.body.classList.contains('online'))findTV()});
-el('scan').onclick=()=>{
- suspend();
- paused=true;
- connectionPanel(false,'Scan en ny QR-kode','Vælg Connect på TV’et, og tag et billede af koden.');
- el('photo').value='';
- el('photo').click();
+const lens=el('lens'),link=el('openTV'),qrCanvas=document.createElement('canvas');
+const qrContext=qrCanvas.getContext('2d',{willReadFrequently:true});
+let scanId=0,scanTimer,openingTimer;
+function stopReader(){
+ ++scanId;clearTimeout(scanTimer);clearTimeout(openingTimer);
+ lens.srcObject?.getTracks().forEach(track=>track.stop());
+ lens.srcObject=null;el('reader').hidden=true;
+ el('lost').classList.remove('reading');
+ link.hidden=true;link.removeAttribute('href');
+ qrCanvas.width=0;
+}
+function scanMessage(message){
+ connectionPanel(false,'Scan en ny QR-kode',message);
+}
+function decodeQR(image,width,height,crop,limit){
+ const sourceW=crop?Math.min(width,height):width,sourceH=crop?sourceW:height;
+ const scale=Math.min(1,limit/Math.max(sourceW,sourceH));
+ const w=Math.round(sourceW*scale),h=Math.round(sourceH*scale);
+ if(!w||!h)return;
+ if(qrCanvas.width!==w)qrCanvas.width=w;
+ if(qrCanvas.height!==h)qrCanvas.height=h;
+ qrContext.drawImage(image,(width-sourceW)/2,(height-sourceH)/2,sourceW,sourceH,0,0,w,h);
+ return jsQR(qrContext.getImageData(0,0,w,h).data,w,h,{inversionAttempts:'attemptBoth'})?.data;
+}
+function acceptQR(value){
+ let url;
+ try{url=new URL(value.trim())}catch{return false}
+ if(url.username||url.password||url.search||!/^#[-_a-zA-Z0-9]{24}$/.test(url.hash))return false;
+ const local=url.protocol==='http:'&&url.pathname==='/'&&url.port&&/^(?:10\.|192\.168\.|172\.(?:1[6-9]|2[0-9]|3[01])\.)/.test(url.hostname)&&/^\d+\.\d+\.\d+\.\d+$/.test(url.hostname);
+ const cloud=url.origin==='https://aiverunow.github.io'&&/^\/kidsgames\/remote(?:\/index\.html|\/)?$/.test(url.pathname);
+ if(!local&&!cloud)return false;
+ stopReader();
+ if(url.origin!==location.origin){
+  scanMessage(local?'TV’et bruger en lokal forbindelse. Åbn kun adressen, hvis du har scannet dit eget TV.':'Åbn KuttiPlay Remote for at forbinde.');
+  link.href=url.href;link.textContent=local?'Åbn TV på '+url.host:'Åbn KuttiPlay Remote';link.hidden=false;
+  return true;
+ }
+ invitation='';token=url.hash.slice(1);
+ findTV();return true;
+}
+function cameraFailed(id){
+ if(scanId!==id)return;
+ stopReader();scanMessage('Kameraet kunne ikke åbnes. Tillad kameraadgang, eller vælg Brug et billede.');
+}
+el('scan').onclick=async()=>{
+ suspend();paused=true;stopReader();
+ const id=scanId;
+ if(!navigator.mediaDevices?.getUserMedia){el('takePhoto').click();return}
+ scanMessage('Åbner kameraet …');
+ el('reader').hidden=false;el('lost').classList.add('reading');
+ openingTimer=setTimeout(()=>cameraFailed(id),20000);
+ try{
+  const stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}});
+  if(id!==scanId){stream.getTracks().forEach(t=>t.stop());return}
+  lens.srcObject=stream;await lens.play();
+  if(id!==scanId)return;
+  clearTimeout(openingTimer);
+  const guide='Hold hele TV’ets QR-kode i feltet.';
+  scanMessage(guide);
+  function frame(){
+   if(id!==scanId)return;
+   try{
+    if(lens.readyState>=2){
+     const result=decodeQR(lens,lens.videoWidth,lens.videoHeight,true,640);
+     if(result&&acceptQR(result))return;
+     el('guide').textContent=result?'Ukendt kode. Scan koden fra Connect.':guide;
+    }
+   }catch{cameraFailed(id);return}
+   scanTimer=setTimeout(frame,180);
+  }
+  frame();
+ }catch{cameraFailed(id)}
+};
+el('cancelScan').onclick=()=>{stopReader();scanMessage('Scanning stoppet. Du kan prøve igen.')};
+el('takePhoto').onclick=()=>{
+ suspend();paused=true;stopReader();
+ scanMessage('Vælg et billede af hele QR-koden fra Connect.');
+ el('photo').value='';el('photo').click();
 };
 el('photo').onchange=async e=>{
- const photo=e.target.files[0];
+ const photo=e.target.files[0],id=scanId;
  if(!photo)return;
  const image=new Image(),src=URL.createObjectURL(photo);
  el('guide').textContent='Læser QR-koden …';
  try{
-  image.src=src;
-  await image.decode();
-  const canvas=document.createElement('canvas');
-  const scale=Math.min(1,1500/Math.max(image.naturalWidth,image.naturalHeight));
-  const w=canvas.width=Math.round(image.naturalWidth*scale);
-  const h=canvas.height=Math.round(image.naturalHeight*scale);
-  const ctx=canvas.getContext('2d');
-  ctx.drawImage(image,0,0,w,h);
-  const code=jsQR(ctx.getImageData(0,0,w,h).data,w,h,{inversionAttempts:'dontInvert'});
-  if(!code)throw Error();
-  const url=new URL(code.data);
-  if(url.origin!==location.origin||
-     url.username||url.password||url.pathname!==location.pathname||url.search||!/^#[-_a-zA-Z0-9]{24}$/.test(url.hash)){
-   el('guide').textContent='Koden passer ikke til dette TV. Brug iPhones eller iPads Kamera direkte, hvis TV’et har skiftet adresse.';
-   return;
+  image.src=src;await image.decode();
+  if(id!==scanId)return;
+  for(const [crop,size] of [[false,1100],[true,1400],[false,650]]){
+   const value=decodeQR(image,image.naturalWidth,image.naturalHeight,crop,size);
+   if(value&&acceptQR(value))return;
   }
-  if(url.origin!==location.origin){location.replace(url.href);return}
-  invitation='';token=url.hash.slice(1);
-  findTV();
+  throw Error();
  }catch{
-  el('guide').textContent='Jeg kunne ikke læse koden. Gå tættere på, og få hele QR-koden med.';
- }finally{
-  URL.revokeObjectURL(src);
-  e.target.value='';
- }
+  if(id===scanId)scanMessage('Kunne ikke læse en TV-kode. Prøv tættere på med hele koden i billedet.');
+ }finally{URL.revokeObjectURL(src);e.target.value='';qrCanvas.width=0}
 };
+function leaveReader(){
+ if(el('reader').hidden)return;
+ stopReader();scanMessage('Kameraet er lukket. Tryk på Scan ny QR-kode for at fortsætte.');
+}
+window.addEventListener('pagehide',leaveReader);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)leaveReader()});
 for(const button of document.querySelectorAll('[data-key]')){
  let held=null;
  button.onpointerdown=e=>{
