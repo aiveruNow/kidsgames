@@ -10646,7 +10646,7 @@ const Connect17=(()=>{
 
 'use strict';
 // A tab can stay open for weeks. Load the newest page before connecting, or new games only show arrows.
-const pageBuild='4de1164c3cf4';
+const pageBuild='bb5f286ea462';
 let buildChecked=-1e9;
 async function outdated(code,saved){
  if(performance.now()-buildChecked<15000)return false;
@@ -11372,6 +11372,14 @@ const remote=(()=>{
  const pad=document.createElement('section');
  pad.id='arcadePad';pad.hidden=true;
  pad.innerHTML=`<style>
+ .duelWait #tools,.duelWait #hint,.duelWait footer,.duelWait #playIcon,.duelWait #tiles{display:none!important}
+ .duelWait #banner{position:static;transform:none;width:100%;margin:auto;justify-content:center;flex-direction:column;min-height:38dvh}
+ .duelWait #banner:after{content:"Vent på din tur";color:#ffd35b;font-size:5vmin}
+ .duelWait #gameTitle{max-width:100%;font-size:7vmin}
+ .duelPick #tiles[data-kind=numbers]{grid-template-columns:repeat(2,1fr);gap:2vmin}
+ .duelPick #tiles[data-kind=numbers] button{font-size:min(7vw,7dvh);border-radius:16px}
+ .duelPick #tiles button:last-child{grid-column:1/-1;background:#ffd35b;color:#19203e;font-size:min(5vw,5dvh)}
+ .duelActive #arcadePad em{font-size:min(4vw,5vmin)}
  body.mathTurn{background:radial-gradient(ellipse at 50% 40%,#293968,#10162c 74%)}
  .mathTurn #banner,.mathTurn #tools,.mathTurn #hint{display:none!important}
  .mathTurn #tiles[data-kind=numbers]{flex:1;align-content:center;justify-items:center;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:auto;gap:clamp(10px,3vmin,26px);max-height:none;max-width:760px;width:100%;margin:auto;padding:0 1vmin}
@@ -11613,6 +11621,11 @@ const remote=(()=>{
   el('toggle').textContent=manual?'Spil':'Pile';
   tools.hidden=!pad.hidden||quiz||party||(!tiles&&!solo&&!state);
   el('hint').hidden=!tools.hidden;
+  const reg=game==='regneliv'
+  document.body.classList.toggle('duelWait',reg&&!!p.waiting)
+  document.body.classList.toggle('duelPick',reg&&items.length===5)
+  document.body.classList.toggle('duelActive',reg&&!!p.duel)
+  pad.querySelector('em').textContent=reg&&p.duel?'P'+p.seat+' · Din tur':'Regneliv'
   const math=game==='regneliv'&&!grid.hidden&&p.layout==='numbers'&&items.length===3;
   document.body.classList.toggle('mathTurn',math);
   if(grid.hidden)return;
@@ -11654,7 +11667,7 @@ const remote=(()=>{
   });
   if(math){
    const msg=document.createElement('output');
-   msg.textContent=!result?'Vælg dit svar':result.picked===result.correct?'Flot! Du vandt et liv ♥':'Svaret er '+items[result.correct]+'. Vi starter forfra.';
+   msg.textContent=!result?'Vælg dit svar':result.picked===result.correct?'Flot! Du vandt et liv ♥':'Svaret er '+items[result.correct]+(p.duel?'. Turen skifter.':'. Vi starter forfra.');
    grid.append(msg);
   }
  }
