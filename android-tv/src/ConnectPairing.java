@@ -37,9 +37,11 @@ final class ConnectPairing implements ConnectServer.Listener {
         if(latestOwn!=null)for(int i=0;i<4;i++)cloud.update("own"+(i+1),latestOwn[i]);
         if(!"null".equals(latestQuiz))cloud.update("quiz",latestQuiz);
     }
-    void cloudReady(String value){
+    void cloudReady(String value){cloudReady(value,"");}
+    void cloudReady(String value,String digits){
         if(screen==null||next==0||local)return;
         ui.removeCallbacks(fallback);
+        pin=digits;
         show("https://aiverunow.github.io/kidsgames/remote/#"+value);
     }
     void cloudError(){
@@ -163,7 +165,7 @@ final class ConnectPairing implements ConnectServer.Listener {
     private static final int RENEW=105000; // A code lasts two minutes.
     private WebView screen;
     private int next;
-    private String code="",shown="";
+    private String pin="",code="",shown="";
     private boolean local,failed,removing;
     private long offered,opened;
     private final Runnable fallback=this::localCode;
@@ -227,7 +229,7 @@ final class ConnectPairing implements ConnectServer.Listener {
     }
     /** Asks for a code online. Without internet, the TV makes one for the home network itself. */
     private void offer(){
-        failed=local=false;
+        pin="";failed=local=false;
         offered=SystemClock.elapsedRealtime();
         int seat=server.reserveCloud();
         if(seat!=next)code="";
@@ -241,7 +243,7 @@ final class ConnectPairing implements ConnectServer.Listener {
     private void localCode(){
         ui.removeCallbacks(fallback);
         if(screen==null||next==0||server==null)return;
-        local=true;
+        pin="";local=true;
         if(cloud!=null)cloud.cancel();
         show(server.invite());
     }
@@ -261,7 +263,7 @@ final class ConnectPairing implements ConnectServer.Listener {
         StringBuilder seats=new StringBuilder();
         for(int i=0;i<4;i++)seats.append(i==0?"":",").append(active==null||!active.paired(i)?0:
             active.connected(i)||cloud!=null&&cloud.online[i]?2:1);
-        String state="{seats:["+seats+"],next:"+next+",failed:"+failed+",code:"+org.json.JSONObject.quote(code)+"}";
+        String state="{seats:["+seats+"],next:"+next+",failed:"+failed+",pin:"+org.json.JSONObject.quote(pin)+",code:"+org.json.JSONObject.quote(code)+"}";
         if(state.equals(shown))return;
         shown=state;
         screen.evaluateJavascript("window.Pair||typeof Pair!=='undefined'?Pair.set("+state+"):0",null);
