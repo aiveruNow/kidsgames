@@ -125,9 +125,11 @@ footer button{padding:7px 18px}
 @keyframes leave{to{opacity:0;visibility:hidden}}
 @media(prefers-reduced-motion:reduce){#splash{display:none}}
 #install{background:none;box-shadow:none;padding:0;min-height:44px;display:flex;gap:8px;font-size:16px;border:0;border-radius:12px}
-#install img{width:32px;border-radius:9px}
-#install span{color:#61eed2}
-#install svg{width:18px;stroke:#adcad6;fill:none;stroke-width:2}
+#install .playerLogo{width:32px;height:auto;flex:none;border-radius:27%}
+body.online #install .playerLogo,body.online #install b span{color:var(--seat)}
+#install .playerLogo,#install b span{color:#61eed2}
+body.online #playIcon rect{fill:var(--seat)}
+#install .shareIcon{width:18px;stroke:#adcad6;fill:none;stroke-width:2}
 #instructions{border:1px solid #264259;border-radius:24px;padding:24px;width:min(92vw,410px);max-height:88dvh;overflow:auto;color:white;background:#101e30}
 #instructions::backdrop{background:#030912de}
 #instructions h2{margin:0;color:#61eed2;letter-spacing:-.04em}
@@ -136,7 +138,7 @@ footer button{padding:7px 18px}
 #instructions p{color:#b6cadd;font-size:14px}
 #instructions button{width:100%;height:48px;color:#0c2432;background:#61eed2;border-radius:16px}
 @media(orientation:landscape) and (max-width:740px){#install b{display:none}}
-@media(display-mode:standalone){#install svg{display:none}}
+@media(display-mode:standalone){#install .shareIcon{display:none}}
 .solo .pad{display:none}
 .solo #action{width:min(69vw,47dvh,440px);font-size:clamp(44px,13vmin,98px);box-shadow:0 10px 0 #b47516,0 0 0 18px #ffda5012,0 20px 46px #001c1eaa,inset 0 5px 2px #ffffff80}
 .solo #action.hit{box-shadow:0 2px 0 #a46b20;transform:translateY(7px) scale(.98)}
@@ -177,9 +179,9 @@ body[data-theme=jungle]{background:radial-gradient(ellipse at 50% 55%,#398e6166,
 :is(.inkGame,.van) main>footer{position:fixed;top:max(6px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));z-index:4}
 :is(.inkGame,.van) main footer button[data-key]{padding:0 6px;min-height:44px;font-size:15px}
 :is(.inkGame,.van) #install{gap:5px;margin:auto}
-:is(.inkGame,.van) #install img{width:24px}
+:is(.inkGame,.van) #install .playerLogo{width:24px}
 :is(.inkGame,.van) #install b{font-size:17px}
-:is(.inkGame,.van) #install svg{display:none}
+:is(.inkGame,.van) #install .shareIcon{display:none}
 :is(.inkGame,.van) #status{min-width:104px;max-width:38%;font-size:13px;color:#75ffe1}
 @media(max-width:370px){:is(.inkGame,.van) #install b{display:none}}
 #lost{background:#020a19b8;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
@@ -213,7 +215,6 @@ body.online::after{content:'';position:fixed;inset:5px;pointer-events:none;z-ind
  body.online::after{position:absolute;top:max(5px,env(safe-area-inset-top));bottom:max(5px,env(safe-area-inset-bottom));left:max(5px,env(safe-area-inset-left));right:max(5px,env(safe-area-inset-right))}
  body:not(.retroPlay) main{padding-top:max(18px,calc(env(safe-area-inset-top) + 10px));padding-bottom:max(18px,calc(env(safe-area-inset-bottom) + 10px))}
 }
-#status svg{display:inline-block;width:32px;height:26px;vertical-align:middle;color:var(--seat)}
 </style>
 <div id="splash" aria-hidden="true"><img src="./remote-192.png" alt=""><strong>Kutti<span>Play</span> Remote</strong></div>
 <dialog id="instructions">
@@ -227,7 +228,21 @@ body.online::after{content:'';position:fixed;inset:5px;pointer-events:none;z-ind
 <button id="done">Forstået</button>
 </dialog>
 <main>
-<header><button id="install" aria-label="Føj KuttiPlay Remote til hjemmeskærmen" hidden><img src="./remote-180.png" alt=""><b>Kutti<span>Play</span></b><svg viewBox="0 0 24 24"><path d="M12 15V2m-5 5 5-5 5 5M6 10H3v12h18V10h-3"/></svg></button><span id="status" role="status">Forbinder …</span></header>
+<header><button id="install" aria-label="Føj KuttiPlay Remote til hjemmeskærmen" hidden><svg xmlns="http://www.w3.org/2000/svg" class="playerLogo" aria-hidden="true" viewBox="0 0 512 512">
+ <defs>
+  <linearGradient id="playerBg" x2="0" y2="1"><stop stop-color="#11364b"/><stop offset="1" stop-color="#050d20"/></linearGradient>
+  
+ </defs>
+ <rect class="playerLogo" aria-hidden="true" fill="url(#playerBg)"/>
+ <g transform="rotate(-9 256 260)">
+  <path fill="currentColor" opacity=".5" transform="translate(0 13)" d="M167 145Q107 145 91 215L63 335C51 409 110 430 153 387L202 334H310L359 387C402 430 461 409 449 335L421 215Q405 145 345 145Z"/>
+  <path fill="currentColor" d="M167 145Q107 145 91 215L63 335C51 409 110 430 153 387L202 334H310L359 387C402 430 461 409 449 335L421 215Q405 145 345 145Z"/>
+  <path d="M173 207V289M132 248H214" stroke="#09263e" stroke-width="31" stroke-linecap="round"/>
+  <circle cx="337" cy="248" r="52" fill="#09263e"/>
+  <path d="M321 223Q321 216 329 220L367 244Q373 248 367 252L329 276Q321 280 321 273Z" fill="currentColor"/>
+ </g>
+ <path d="M185 97Q237 50 294 81M211 122Q243 94 275 110" stroke="currentColor" stroke-width="16" stroke-linecap="round" fill="none"/>
+</svg><b>Kutti<span>Play</span></b><svg class="shareIcon" viewBox="0 0 24 24"><path d="M12 15V2m-5 5 5-5 5 5M6 10H3v12h18V10h-3"/></svg></button><span id="status" role="status">Forbinder …</span></header>
 <div id="banner">
  <h1 id="gameTitle"></h1>
  <div id="scene" aria-hidden="true"></div>
@@ -10619,7 +10634,7 @@ el('install').hidden=false;
 if(standalone){
  el('install').disabled=true;
  el('install').setAttribute('aria-label','KuttiPlay Remote');
- el('install').querySelector('svg').remove();
+ el('install').querySelector('.shareIcon').remove();
 }else{
  el('install').onclick=()=>el('instructions').showModal();
  el('done').onclick=()=>el('instructions').close();
@@ -10657,7 +10672,7 @@ const Connect17=(()=>{
 
 'use strict';
 // A tab can stay open for weeks. Load the newest page before connecting, or new games only show arrows.
-const pageBuild='d8addb82f93d';
+const pageBuild='8f05c38f9417';
 let buildChecked=-1e9;
 async function outdated(code,saved){
  if(performance.now()-buildChecked<15000)return false;
@@ -11187,7 +11202,6 @@ const kuttiParty=(()=>{
  .partyGame #banner,.partyGame #tools,.partyGame #hint,.partyGame #install{display:none!important}
  .partyGame main{padding-top:max(12px,env(safe-area-inset-top))}
  .partyGame #status{color:var(--ink)!important;margin:auto}
- .partyGame #status svg{color:var(--ink)}
  .partyGame:not(.partyExit) footer{visibility:hidden}
  #party{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.4dvh;text-align:center;color:var(--ink)}
  #party h2{margin:0;font-size:clamp(24px,7vmin,42px);line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
@@ -11825,9 +11839,11 @@ function connect(){
    try{history.replaceState(null,'',location.pathname)}catch{}
    document.body.style.setProperty('--seat',['#ff737b','#65aeff','#ffd23f','#62da8b'][player-1]||'#61eed2');
    const status=el('status');
-   status.innerHTML='<svg viewBox="0 0 28 22" role="img"><path fill="currentColor" d="M8 3Q3 3 2 10L1 16Q.5 22 6 19L10 15H18L22 19Q27.5 22 27 16L26 10Q25 3 20 3Z"/><path stroke="#091524" stroke-width="2" stroke-linecap="round" d="M6 9h5M8.5 6.5v5"/><g fill="#091524"><circle cx="18" cy="10" r="1.4"/><circle cx="21.5" cy="7.5" r="1.4"/></g></svg>';
-   status.firstChild.setAttribute('aria-label','Spiller '+player+' online');
-   if(!saved)status.append(' · Ikke gemt');
+   const label=document.createElement('span');
+   label.style.cssText='position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)';
+   label.textContent='Spiller '+player+' online';
+   status.replaceChildren(label);
+   if(!saved)status.append('Ikke gemt');
    document.body.classList.add('online');
    showQuiz(null);mode(game);
    if(!standalone&&saved){
