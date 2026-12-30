@@ -203,6 +203,8 @@ body[data-theme=jungle]{background:radial-gradient(ellipse at 50% 55%,#398e6166,
  #lost.reading #lens{width:min(52dvh,100%);margin:0 auto}
  #lost.reading button{min-height:42px;margin-top:6px}
 }
+body.online::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:90;box-shadow:inset 0 0 0 2px var(--seat);border-radius:8px;opacity:.78}
+body.online main>header #status{color:var(--seat);font-variant-numeric:tabular-nums}
 </style>
 <div id="splash" aria-hidden="true"><img src="./remote-192.png" alt=""><strong>Kutti<span>Play</span> Remote</strong></div>
 <dialog id="instructions">
@@ -10646,7 +10648,7 @@ const Connect17=(()=>{
 
 'use strict';
 // A tab can stay open for weeks. Load the newest page before connecting, or new games only show arrows.
-const pageBuild='d52c958a5ae8';
+const pageBuild='37aeaef3dfb2';
 let buildChecked=-1e9;
 async function outdated(code,saved){
  if(performance.now()-buildChecked<15000)return false;
@@ -11811,7 +11813,8 @@ function connect(){
    let saved=false;
    try{localStorage.setItem(storageKey,key);saved=localStorage.getItem(storageKey)===key}catch{}
    try{history.replaceState(null,'',location.pathname)}catch{}
-   el('status').textContent='●  '+(['Rød','Blå','Gul','Grøn'][player-1]||'Spiller '+player)+(saved?'':' · Ikke gemt');
+   document.body.style.setProperty('--seat',['#ff737b','#65aeff','#ffd23f','#62da8b'][player-1]||'#61eed2');
+   el('status').textContent='● P'+player+' · '+(['Rød','Blå','Gul','Grøn'][player-1]||'Spiller')+(saved?'':' · Ikke gemt');
    document.body.classList.add('online');
    showQuiz(null);mode(game);
    if(!standalone&&saved){
