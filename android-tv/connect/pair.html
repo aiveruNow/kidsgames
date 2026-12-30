@@ -34,7 +34,8 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;outline:non
 #done{height:9.4vh;padding:0 5.4vh;border-radius:5vh;background:#ffffff24;font-size:3.9vh}
 #done:focus{background:#fffdf4;color:#0b3b3a}
 .full{grid-template-columns:1fr;justify-items:center;text-align:center}
-.full #code{display:none}
+.full #ticket,#pin:empty{display:none}
+#pin{margin-top:2vh;text-align:center;font:700 5vh monospace;letter-spacing:.07em;color:var(--light)}
 .full #seats{width:max-content;margin-left:auto;margin-right:auto}
 .full #help{margin-left:auto;margin-right:auto}
 @keyframes turn{to{transform:rotate(1turn)}}
@@ -42,7 +43,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;outline:non
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 <main>
- <div id="code"></div>
+ <div id="ticket"><div id="code"></div><div id="pin"></div></div>
  <section>
   <h1 id="title" aria-live="polite"></h1>
   <p id="help"></p>
@@ -112,6 +113,8 @@ const Pair=(()=>{
    $('title').replaceChildren('Scan, og bliv ',name);
    $('help').textContent='Åbn kameraet på telefonen, og peg på koden. Brug samme Wi-Fi som TV’et.';
   }
+  $('pin').textContent=next.pin?'PIN  '+next.pin.slice(0,4)+' '+next.pin.slice(4):'';
+  if(next.pin)$('help').textContent='Scan QR-koden, eller vælg TV på mobilen, og indtast pinkoden. Brug samme Wi-Fi.';
   draw(next.code||'');
   seats.forEach((s,i)=>{
    const now=next.seats[i];
