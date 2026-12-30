@@ -86,3 +86,9 @@ el('tvPair').onsubmit=async e=>{
  }catch{note.textContent='Kunne ikke tjekke koden. Prøv igen.'}
  finally{joining=false;el('tvJoin').disabled=false}
 };
+el('tvShowCode').onclick=()=>{
+ if(socket?.readyState!==1)return;
+ send('release');
+ send('showpin');
+ picker.close();
+};
