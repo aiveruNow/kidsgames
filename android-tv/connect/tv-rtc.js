@@ -95,9 +95,10 @@ const TV17=(()=>{
  async function open(code,slot){
   invite=code;
   try{
-   if(!await call('open',key,{code,slot}))throw Error();
+   const pin=await call('display',key,{code,slot});
+   if(!pin)throw Error();
    if(invite!==code){call('cancel',key,{code}).catch(()=>{});return}
-   Bridge17.show(code);listen();
+   Bridge17.showPin(code,pin);listen();
   }catch{if(invite===code)Bridge17.failed()}
  }
  function cancel(){

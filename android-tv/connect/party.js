@@ -8,6 +8,7 @@ const kuttiParty=(()=>{
  .partyGame #banner,.partyGame #tools,.partyGame #hint,.partyGame #install{display:none!important}
  .partyGame main{padding-top:max(12px,env(safe-area-inset-top))}
  .partyGame #status{color:var(--ink)!important;margin:auto}
+ .partyGame #tvOpen{color:var(--ink)}
  .partyGame:not(.partyExit) footer{visibility:hidden}
  #party{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.4dvh;text-align:center;color:var(--ink)}
  #party h2{margin:0;font-size:clamp(24px,7vmin,42px);line-height:1.1;letter-spacing:-.02em;text-wrap:balance}

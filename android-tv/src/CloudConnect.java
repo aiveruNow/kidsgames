@@ -71,8 +71,9 @@ final class CloudConnect {
     @JavascriptInterface public boolean accept(int n,String id){
         return !closed&&server.registerCloud(n-1,id);
     }
-    @JavascriptInterface public void show(String value){
-        post(()->{if(value.equals(code))pairing.cloudReady(value);});
+    @JavascriptInterface public void show(String value){showPin(value,"");}
+    @JavascriptInterface public void showPin(String value,String pin){
+        post(()->{if(value.equals(code))pairing.cloudReady(value,pin);});
     }
     @JavascriptInterface public void failed(){post(()->pairing.cloudError());}
     @JavascriptInterface public void forgot(int n,String id){

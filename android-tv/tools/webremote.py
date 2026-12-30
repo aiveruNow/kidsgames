@@ -25,6 +25,8 @@ for old,new in [
     if old.startswith(("url.protocol", "url.pathname")) and "function acceptQR(" in page: continue
     assert old in page,old
     page=page.replace(old,new)
+import runpy
+page=runpy.run_path('tools/tv-picker/inject.py')['inject'](page)
 build=hashlib.sha256(page.encode()).hexdigest()[:12]
 assert page.count('PAGE_BUILD')==1
 (dest/'index.html').write_text(page.replace('PAGE_BUILD',build))

@@ -1,0 +1,11 @@
+<dialog id="picker" aria-labelledby="tvTitle">
+<div class="tvTop"><h2 id="tvTitle">Vælg TV</h2><button id="tvClose" aria-label="Luk">×</button></div>
+<div id="tvRows"></div>
+<form id="tvPair">
+<label for="tvPin">Tilføj et TV</label>
+<p>Åbn Connect på TV’et, og indtast de 8 cifre. Brug samme Wi-Fi.</p>
+<div class="tvTop"><input id="tvPin" aria-label="Pinkode" placeholder="0000 0000" type="text" inputmode="numeric" autocomplete="off" maxlength="9" required><button id="tvJoin">Forbind</button></div>
+</form>
+<p id="tvNote" role="status"></p>
+<button id="tvScan">Scan QR-kode</button>
+</dialog>

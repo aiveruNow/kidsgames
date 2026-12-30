@@ -1,0 +1,20 @@
+#tvOpen{width:44px;height:44px;flex:none;border-radius:15px;box-shadow:none;background:#ffffff0b;pointer-events:auto}
+#tvOpen svg{width:23px}
+#status{margin-left:auto}
+#lost.reading #tvChoose{display:none}
+#picker{width:min(92vw,420px);max-height:82dvh;padding:22px;border-radius:26px;border:1px solid #ffffff20;background:linear-gradient(155deg,#173950,#091627 75%);box-shadow:0 20px 70px #0007;color:white;overflow:auto;overscroll-behavior:contain}
+#picker::backdrop{background:#020916bb}
+#picker button,#picker input{font:inherit;border:0;border-radius:14px;min-height:44px;touch-action:manipulation;box-shadow:none}
+#picker h2,#picker p{margin:0}
+#picker p{font-size:14px;font-weight:450;line-height:1.45;color:#bed3e5;margin:6px 0 14px}
+.tvTop,.tvRow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#picker #tvClose,.tvRow button:last-child{width:44px;background:transparent;color:#c3d6e8;font-size:24px}
+#tvRows{margin:10px 0 22px}
+.tvRow{border-bottom:1px solid #ffffff18;padding:5px 0}
+#picker .tvPick{flex:1;min-width:0;justify-items:start;text-align:left;background:none;padding:9px 2px;overflow-wrap:anywhere;gap:4px}
+.tvPick small{color:#a7bacb;font-size:13px}
+.tvPick small[data-live]{color:#65efd6}
+#picker input{user-select:text;-webkit-user-select:text;background:#050f1e;color:white;min-width:0;width:100%;padding:12px;font-size:18px;letter-spacing:.08em}
+#tvJoin{background:#61eed2;color:#041627;padding:0 16px}
+#picker #tvScan{width:100%;background:#ffffff0c}
+#picker #tvNote{color:#ffdc91}
