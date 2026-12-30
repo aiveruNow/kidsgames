@@ -235,6 +235,8 @@ body.online::after{content:'';position:fixed;inset:5px;pointer-events:none;z-ind
 #tvJoin{background:#61eed2;color:#041627;padding:0 16px}
 #picker #tvScan{width:100%;background:#ffffff0c}
 #picker #tvNote{color:#ffdc91}
+#picker #tvShowCode{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;margin:-5px 0 20px;background:#61eed21a;color:#71f2dc;border:1px solid #61eed245}
+body:not(.online) #picker #tvShowCode{display:none}
 </style>
 <div id="splash" aria-hidden="true"><img src="./remote-192.png" alt=""><strong>Kutti<span>Play</span> Remote</strong></div>
 <dialog id="instructions">
@@ -328,6 +330,7 @@ body.online::after{content:'';position:fixed;inset:5px;pointer-events:none;z-ind
 <dialog id="picker" aria-labelledby="tvTitle">
 <div class="tvTop"><h2 id="tvTitle">Vælg TV</h2><button id="tvClose" aria-label="Luk">×</button></div>
 <div id="tvRows"></div>
+<button id="tvShowCode"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4v4M14 21h2M21 13v2"/></svg>Vis kode på TV</button>
 <form id="tvPair">
 <label for="tvPin">Tilføj et TV</label>
 <p>Åbn Connect på TV’et, og indtast de 8 cifre. Brug samme Wi-Fi.</p>
@@ -10704,7 +10707,7 @@ const Connect17=(()=>{
 
 'use strict';
 // A tab can stay open for weeks. Load the newest page before connecting, or new games only show arrows.
-const pageBuild='e6b08ae24b7e';
+const pageBuild='8c866db0eb9d';
 let buildChecked=-1e9;
 async function outdated(code,saved){
  if(performance.now()-buildChecked<15000)return false;
@@ -11264,6 +11267,12 @@ el('tvPair').onsubmit=async e=>{
   if(row&&picker.open)pickScreen(row.key);
  }catch{note.textContent='Kunne ikke tjekke koden. Prøv igen.'}
  finally{joining=false;el('tvJoin').disabled=false}
+};
+el('tvShowCode').onclick=()=>{
+ if(socket?.readyState!==1)return;
+ send('release');
+ send('showpin');
+ picker.close();
 };
 
 function send(value){
