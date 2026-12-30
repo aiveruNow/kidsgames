@@ -41,7 +41,10 @@ const remote=(()=>{
  body.retroPlay{background:linear-gradient(155deg,#252934,#0c1018)}
  .retroPlay #banner,.retroPlay #hint{display:none!important}
  #arcadePad{flex:1;min-height:0;display:grid;place-items:center;touch-action:none;width:100%;user-select:none;-webkit-touch-callout:none}
- .retroPlay main{overscroll-behavior:none;touch-action:none}
+ .retroPlay main{overscroll-behavior:none;touch-action:none;-webkit-text-size-adjust:100%}
+ .retroPlay main.padFit{position:fixed;top:0;left:0;width:100%;max-width:none;transform-origin:0 0;transform:translate(var(--pad-x),var(--pad-y)) scale(var(--pad-scale))}
+ .retroPlay #arcadePad{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+ .retroPlay #arcadePad .shell{min-width:0;min-height:0}
  #arcadePad .shell{width:100%;height:min(64dvh,480px);max-height:100%;border-radius:4vmin;background:linear-gradient(155deg,#36363b,#1b1b20);box-shadow:inset 0 0 0 1.1vmin #dfded7,0 .75vmin #87888a,0 3vmin 4vmin #0006;display:grid;grid-template-columns:37% 26% 37%;align-items:center;justify-items:center}
  #arcadePad button{touch-action:none;padding:0;border:0;border-radius:0;color:white;box-shadow:none;background:none;transform:none;font:bold clamp(14px,4vmin,25px) system-ui}
  #arcadePad .stick{position:relative;width:min(30vw,52dvh,275px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#121216 45%,#212126 62%,#111115 63% 65%,#55555b 66%,#16161a 69%);box-shadow:0 2px 2px #ffffff38,inset 0 3px 4px #000;touch-action:none}
@@ -74,6 +77,39 @@ const remote=(()=>{
  <div class="middle"><em>Regneliv</em><button data-bit="64">Pause</button><button data-bit="32">Start</button></div>
  <div class="actions"><button data-bit="16" class="runKey"><b>B</b>Løb</button><button data-bit="8" class="jumpKey"><b>A</b>Hop</button></div></div>`;
  controls.before(pad);
+ // During gameplay both thumbs belong to the controller. Leave other pages zoomable.
+ const viewport=window.visualViewport;
+ const surface=pad.closest('main');
+ let fitFrame=0;
+ function fitPad(){
+  fitFrame=0;
+  if(pad.hidden||!viewport||viewport.scale<=1.01){
+   surface.classList.remove('padFit');
+   return;
+  }
+  const scale=Math.min(1,viewport.width/document.documentElement.clientWidth,viewport.height/surface.offsetHeight);
+  surface.style.setProperty('--pad-x',viewport.offsetLeft+'px');
+  surface.style.setProperty('--pad-y',viewport.offsetTop+'px');
+  surface.style.setProperty('--pad-scale',scale);
+  surface.classList.add('padFit');
+  if(owner!==null)box=stick.getBoundingClientRect();
+ }
+ function requestFit(){
+  if(!fitFrame)fitFrame=requestAnimationFrame(fitPad);
+ }
+ viewport?.addEventListener('resize',requestFit);
+ viewport?.addEventListener('scroll',requestFit);
+ window.addEventListener('resize',requestFit);
+ window.addEventListener('pageshow',requestFit);
+ function guardGesture(e){
+  if(!pad.hidden&&surface.contains(e.target)&&e.cancelable)e.preventDefault();
+ }
+ for(const type of ['gesturestart','gesturechange','dblclick']){
+  surface.addEventListener(type,guardGesture,{passive:false});
+ }
+ surface.addEventListener('touchmove',e=>{
+  if(e.touches.length>1)guardGesture(e);
+ },{passive:false});
  const fingers=new Map();
  const stick=pad.querySelector('.stick'),cap=stick.querySelector('i'),arrows=stick.querySelectorAll('span');
  let owner=null,box,axis=0;
@@ -250,7 +286,7 @@ const remote=(()=>{
   const drawing=window.kuttiDraw?.render(quiz?null:state);
   const party=kuttiParty.render(quiz?null:state);
   pad.hidden=quiz||game!=="regneliv"||p.layout!=="arcade";
-  document.body.classList.toggle('retroPlay',!pad.hidden);
+  document.body.classList.toggle('retroPlay',!pad.hidden);requestFit();
   controls.hidden=!pad.hidden||quiz||!grid.hidden||!!speech||!!drawing||party;
   controls.classList.toggle('solo',solo&&!manual);
   el('toggle').hidden=quiz||!(tiles||solo);
