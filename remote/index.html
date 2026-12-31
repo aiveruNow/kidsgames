@@ -244,6 +244,24 @@ body:not(.online) #picker #tvShowCode{display:none}
 body.seeking::after{content:'';position:fixed;inset:5px;border:2px solid var(--seat,#61eed2);border-radius:16px;pointer-events:none;z-index:11;animation:seek 1.1s ease-in-out infinite alternate}
 @keyframes seek{from{opacity:.15}to{opacity:.85}}
 @media(prefers-reduced-motion:reduce){body.seeking::after{animation:none}}
+#hostBadge{margin:0;min-width:44px;width:44px;height:44px;border-radius:50%;background:#ffe28712;color:#ffe395;border:1px solid #ffe59533;box-shadow:none;padding:10px;touch-action:manipulation}
+#hostBadge svg{width:22px;filter:drop-shadow(0 0 5px #ffcd5355)}
+#hostBadge:disabled{opacity:1}
+body.menuHost #install .playerLogo{filter:drop-shadow(0 0 5px var(--seat))}
+#install{-webkit-touch-callout:none;touch-action:manipulation}
+body.menuGuest .controls,body.menuGuest footer,body.menuGuest #banner,body.menuGuest #tvShowCode{display:none!important}
+#hostWait{display:flex;flex:1;align-items:center;justify-content:center;flex-direction:column;text-align:center;gap:12px}
+#hostWait .playerLogo{width:clamp(72px,24vmin,120px);color:var(--host);border-radius:26%;box-shadow:0 12px 30px #0003}
+#hostWait h2{margin:10px 0 0;font-size:clamp(22px,6vmin,30px);letter-spacing:-.03em}
+#hostWait p{margin:0;color:#bdcfe0;max-width:24em;font-size:16px;line-height:1.45}
+#hostSheet{background:#10263b;color:white;border:1px solid #ffffff20;border-radius:24px;padding:22px;width:min(92vw,390px);max-height:85dvh}
+#hostSheet::backdrop{background:#030912da}
+#hostSheet h2{font-size:23px;margin:0 0 15px}
+#hostSheet button{display:flex;align-items:center;justify-content:center;flex-direction:row;width:100%;height:56px;font-size:17px;border-radius:16px;gap:14px;background:#ffffff0d;box-shadow:none;margin-top:8px}
+#hostSheet .playerLogo{width:32px;border-radius:25%}
+#hostSheet button:active,#hostBadge:active{transform:scale(.96)}
+#hostSheet #hostCancel{color:#bfd1e1;background:transparent}
+@media(max-width:370px){.menuHost header{gap:4px}.menuHost #install b{font-size:16px}}
 </style>
 <div id="splash" aria-hidden="true"><img src="./remote-192.png" alt=""><strong>Kutti<span>Play</span> Remote</strong></div>
 <dialog id="instructions">
@@ -10728,7 +10746,7 @@ const Connect17=(()=>{
 
 'use strict';
 // A tab can stay open for weeks. Load the newest page before connecting, or new games only show arrows.
-const pageBuild='ba6caedda382';
+const pageBuild='02cd88969a35';
 let buildChecked=-1e9;
 async function outdated(code,saved){
  if(performance.now()-buildChecked<15000)return false;
@@ -11958,7 +11976,70 @@ const remote=(()=>{
  return {layout,mode,stop,sound};
 })();
 
-const mode=remote.mode;
+const menuRole=(()=>{
+ const colors=['#ff737b','#65aeff','#ffd23f','#62da8b'];
+ const install=el('install'),badge=document.createElement('button'),sheet=document.createElement('dialog'),wait=document.createElement('section');
+ badge.id='hostBadge';badge.hidden=true;
+ badge.innerHTML='<svg viewBox="0 0 24 20" fill="currentColor" aria-hidden="true"><path d="M2 4Q1 3 1 5L4 15H20L23 5Q23 3 21 4L16 8L13 2Q12 0 11 2L8 8Z"/><rect x="4" y="17" width="16" height="2" rx="1"/></svg>';
+ el('status').after(badge);
+ sheet.id='hostSheet';sheet.setAttribute('aria-labelledby','hostTitle');
+ sheet.innerHTML='<h2 id="hostTitle">Giv styringen til</h2><div id="hostChoices"></div><button id="hostCancel">Annuller</button>';
+ document.body.append(sheet);
+ el('hostCancel').onclick=()=>sheet.close();
+ wait.hidden=true;wait.id='hostWait';wait.setAttribute('role','status');
+ wait.innerHTML='<h2></h2><p></p>';
+ document.querySelector('.controls').before(wait);
+ function icon(n){
+  const svg=install.querySelector('svg').cloneNode(true);
+  svg.querySelector('defs')?.remove();
+  svg.style.color=colors[n-1];svg.setAttribute('aria-hidden','true');
+  return svg;
+ }
+ let me=0,host=0,mask=0,menu=false,hold,ignoreClick=false;
+ const online=n=>n>0&&!!(mask&(1<<(n-1)));
+ function update(){
+  const mine=menu&&host===me&&me>0,guest=menu&&host>0&&!mine;
+  document.body.classList.toggle('menuHost',mine);
+  document.body.classList.toggle('menuGuest',guest);
+  wait.hidden=!guest;badge.hidden=!mine;
+  if(guest){
+   wait.querySelector('svg')?.remove();
+   wait.prepend(icon(host));
+   wait.querySelector('h2').textContent=online(host)?'Spiller '+host+' vælger spil':'Finder spiller '+host+' igen …';
+   wait.querySelector('p').textContent='Du er spiller '+me+'. Din controller er klar, når spillet starter.';
+  }
+  const peers=colors.map((_,i)=>i+1).filter(n=>online(n)&&n!==me);
+  badge.disabled=!peers.length;
+  badge.setAttribute('aria-label',peers.length?'Du styrer menuen. Giv styringen videre':'Du styrer menuen');
+  if(!mine||!peers.length){clearTimeout(hold);if(sheet.open)sheet.close()}
+  if(mine)el('hostChoices').replaceChildren(...peers.map(n=>{
+   const b=document.createElement('button');
+   b.append(icon(n),'Spiller '+n);
+   b.onclick=()=>{if(me===host&&online(n)&&menu)send('give'+n);sheet.close()};
+   return b;
+  }));
+ }
+ function open(){if(!badge.hidden&&!badge.disabled&&!sheet.open){send('release');sheet.showModal()}}
+ badge.onclick=open;
+ install.disabled=false;
+ install.addEventListener('pointerdown',e=>{
+  ignoreClick=false;clearTimeout(hold);
+  if(e.isPrimary&&!badge.hidden&&!badge.disabled)hold=setTimeout(()=>{ignoreClick=true;open()},2000);
+ });
+ for(const event of ['pointerup','pointercancel','pointerleave'])install.addEventListener(event,()=>clearTimeout(hold));
+ install.addEventListener('click',e=>{
+  if(ignoreClick){ignoreClick=false;e.stopImmediatePropagation();return}
+  if(standalone)open();
+ },true);
+ document.addEventListener('visibilitychange',()=>clearTimeout(hold));
+ return {
+  ready(n){me=Number(n);host=mask=0;update()},
+  state(n,bits){host=Number(n);mask=Number(bits);update()},
+  mode(value){if(menu!==(value==='menu')){menu=value==='menu';update()}},
+  reset(){host=mask=me=0;update()}
+ };
+})();
+const mode=value=>{remote.mode(value);menuRole.mode(value)};
 mode('menu');
 let revealTimer;
 function connectionPanel(busy,title,message){
@@ -12025,7 +12106,9 @@ function connect(){
    connectionPanel(false,'Forbindelsen er afbrudt',token?'Fjernbetjeningen er åben i en anden fane.':'TV’et har fjernet parringen. Scan en ny kode for at forbinde igen.');
    return;
   }
+  if(type==='host'){menuRole.state(player,key);return}
   if(type==='ready'){
+   menuRole.ready(player);
    attempts=0;
    connectionPanel(false);
    connectedIn=performance.now()-dialing;dialing=0;
@@ -12057,7 +12140,7 @@ function connect(){
   if(socket!==ws)return;
   remote.stop();
   clearInterval(pulse);
-  document.body.classList.remove('online');
+  menuRole.reset();document.body.classList.remove('online');
   el('status').textContent='Forbinder igen …';
   socket=null;
   if(invitation){token=invitation;invitation=''}
@@ -12215,7 +12298,7 @@ function suspend(){
  clearInterval(pulse);clearTimeout(timer);
  send('release');
  const old=socket;socket=null;old?.close();
- document.body.classList.remove('online');
+ menuRole.reset();document.body.classList.remove('online');
 }
 document.addEventListener('visibilitychange',()=>{clearTimeout(backgroundTimer);clearTimeout(probeTimer);
  if(document.hidden){
