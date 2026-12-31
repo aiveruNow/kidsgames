@@ -62,6 +62,81 @@ public final class MainActivity extends Activity {
     }
     private final VideoFeed feed=new VideoFeed();
     private String lastGame="";
+    private GameStore packages;
+    private static final int PICK_GAME=219;
+    private void updateMenu(){
+        if(busy)return;
+        new UpdateDialog(this).heading("Opdater KuttiPlay")
+            .message("Vælg hele appen eller ét spil.")
+            .negative("Tilbage",null).neutral("Spilpakker",(d,i)->packageMenu())
+            .positive("App og menu",(d,i)->checkUpdate()).open();
+    }
+    private void packageMenu(){
+        String[] ids=packages.ids();
+        UpdateDialog dialog=new UpdateDialog(this).heading("Spilpakker")
+            .message("Vælg en signeret .kpg-fil fra TV’et eller USB.")
+            .positive("Vælg fil",(d,i)->pickGame());
+        if(ids.length>0)dialog.negative("Mine spil",(d,i)->{
+            String[] labels=new String[ids.length];
+            for(int j=0;j<ids.length;j++)labels[j]=packages.label(ids[j]);
+            new android.app.AlertDialog.Builder(this).setTitle("Mine spil").setItems(labels,(list,n)->manage(ids[n])).show();
+        });
+        String demo=packages.route("skriv-svaret");
+        String asset=demo==null?"demo1.kpg":"demo2.kpg";
+        try(InputStream ignored=getAssets().open(asset)){
+            if(demo==null||demo.endsWith("v=1.0.0"))
+                dialog.neutral(demo==null?"Installér demo":"Opdatér demo",(d,i)->change(()->{
+                    try(InputStream input=getAssets().open(asset)){return packages.install(input);}
+                }));
+        }catch(IOException ignored){}
+        dialog.open();
+    }
+    private void manage(String id){
+        try{
+            boolean previous=packages.hasPrevious(id);
+            new UpdateDialog(this).heading(packages.label(id))
+                .message(previous?"Vil du gå tilbage til den forrige version?":"Vil du fjerne spillet fra menuen?")
+                .negative("Tilbage",null).positive(previous?"Gendan":"Fjern",(d,i)->change(()->{
+                    packages.rollback(id);
+                    return previous?packages.label(id):"Spillet er fjernet";
+                })).open();
+        }catch(Exception e){notice("Kunne ikke læse versionen.");}
+    }
+    private void pickGame(){
+        android.content.Intent intent=new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT)
+            .addCategory(android.content.Intent.CATEGORY_OPENABLE).setType("*/*");
+        try{startActivityForResult(intent,PICK_GAME);}
+        catch(android.content.ActivityNotFoundException e){notice("TV’et mangler en filvælger.");}
+    }
+    @Override protected void onActivityResult(int request,int result,android.content.Intent data){
+        super.onActivityResult(request,result,data);
+        if(request!=PICK_GAME||result!=RESULT_OK||data==null||data.getData()==null||!inMenu)return;
+        android.net.Uri uri=data.getData();
+        if(!"content".equals(uri.getScheme())){notice("Vælg en lokal spilpakke.");return;}
+        change(()->{
+            try(InputStream input=getContentResolver().openInputStream(uri)){return packages.install(input);}
+        });
+    }
+    private void change(java.util.concurrent.Callable<String> operation){
+        if(busy)return;
+        busy=true;
+        UpdateDialog progress=new UpdateDialog(this).heading("Kontrollerer spillet").loading().open();
+        new Thread(()->{
+            String result;
+            try{result=operation.call();}
+            catch(Exception e){android.util.Log.w("KuttiPlay","Game change failed",e);result=null;}
+            String label=result;
+            runOnUiThread(()->{
+                busy=false;
+                if(isDestroyed()||isFinishing())return;
+                progress.dismiss();
+                if(label!=null){home();notice(label);}
+                else new UpdateDialog(this).heading("Spillet blev ikke ændret")
+                    .message("Tjek filen, signaturen og versionsnummeret. Brug en nyere version til opdatering.")
+                    .positive("OK",null).open();
+            });
+        }).start();
+    }
     private ContentStore store;
     private boolean busy;
     @Override public void onCreate(Bundle state) {
@@ -69,6 +144,8 @@ public final class MainActivity extends Activity {
         connect=new ConnectPairing(this);
         firstLaunch=state==null;
         try {
+            packages=new GameStore(new File(getFilesDir(),"games-v1"),new org.json.JSONObject(
+                new String(ContentStore.read(getAssets().open(Catalog.FILE),Catalog.MAX_BYTES),"UTF-8")).getJSONArray("games"));
             store=new ContentStore(new File(getFilesDir(),"content-16"),getAssets().open("bundled.json"),
                 ContentStore.read(getAssets().open(Catalog.FILE),Catalog.MAX_BYTES));
             // Content saved by an older app would otherwise hide the newer copy in this one.
@@ -309,7 +386,15 @@ public final class MainActivity extends Activity {
                 if(name.endsWith(".woff2"))type="font/woff2";
                 if(name.endsWith(".wav"))type="audio/wav";
                 if(name.endsWith(".ogg"))type="audio/ogg";
-                InputStream in=store.open(name,getAssets()::open);
+                InputStream in="shared/kuttiplay.js".equals(name)?getAssets().open(name):packages.open(name);
+                if(in==null)in=store.open(name,getAssets()::open);
+                if(menu&&Catalog.FILE.equals(name)){
+                    try{
+                        org.json.JSONObject catalog=new org.json.JSONObject(new String(ContentStore.read(in,Catalog.MAX_BYTES),"UTF-8"));
+                        packages.append(catalog.getJSONArray("games"));
+                        in=new ByteArrayInputStream(catalog.toString().getBytes("UTF-8"));
+                    }catch(org.json.JSONException e){throw new IOException(e);}
+                }
                 if (!type.startsWith("audio/")) return new WebResourceResponse(type,"UTF-8",in);
                 int length=in.available();
                 Map<String,String> headers=new HashMap<>();
@@ -332,6 +417,7 @@ public final class MainActivity extends Activity {
         if(store==null){notice("Kunne ikke åbne spilbiblioteket.");finish();return;}
         boolean menu=id==null;
         String page=menu?Catalog.HOME+"?connect=1&videos=1&console=2&intro="+(firstLaunch?"1":"0")+"&last="+lastGame+"&app="+versionName():store.route(id);
+        if(!menu&&packages.route(id)!=null)page=packages.route(id);
         firstLaunch=false;
         if(page==null){notice("Spillet er ikke tilgængeligt.");return;}
         if(!menu)lastGame=id;
@@ -383,9 +469,9 @@ public final class MainActivity extends Activity {
                 if (r.isForMainFrame()) {
                     String target = r.getUrl().toString();
                     v.post(() -> {
-                        if (game != v) return;
+                        if (game != v || busy) return;
                         if (menu && target.startsWith(ORIGIN+"settings/")) setting(target.substring((ORIGIN+"settings/").length()));
-                        else if (menu && target.equals(ORIGIN+"update")) checkUpdate();
+                        else if (menu && target.equals(ORIGIN+"update")) updateMenu();
                         else if(menu && target.equals(ORIGIN+"connect"))connect.show();
                         else if(menu && target.startsWith(ORIGIN+"watch/")){
                             String[] parts=target.substring((ORIGIN+"watch/").length()).split("/");
