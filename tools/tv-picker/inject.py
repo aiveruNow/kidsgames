@@ -37,7 +37,7 @@ def inject(s):
     s=s.replace("if(!request)throw Error('not paired');","if(!request){\n   if(!closed){paused=true;el('guide').textContent='Parringen er fjernet. Vælg TV, eller scan en ny kode.'}\n   throw Error('not paired');\n  }",1)
     s=s.replace("   remember(fresh);code=fresh;","   code=fresh;",1)
     s=s.replace("   try{localStorage.setItem(storageKey,code)}catch{}","   // Persist only after the TV acknowledges the connection.",1)
-    return inject_host(s)
+    return controls(inject_host(s))
 
 root=Path('tools/tv-picker')
 def inject_host(s):
@@ -50,3 +50,33 @@ def inject_host(s):
   s=s.replace(a,b,1 if a=='</style>' else -1)
  return s
 
+
+def controls(s):
+    css="""
+ .duelSpectator #banner:after{content:'Du er tilsluttet'}
+ .regSetup #tiles[data-kind=numbers]{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-height: min(45dvh,310px)}
+ .regSetup #tiles[data-kind=numbers] button{border-radius:16px;max-height:none;font-size:clamp(18px,5vmin,30px)}
+ .regSetup #tiles[data-kind=numbers] button[aria-pressed]{order:-1;background:#ffffff0d;box-shadow:none;border:1px solid #ffffff44;font-size:clamp(15px,4vmin,21px)}
+ .regSetup #tiles[data-kind=numbers] button[aria-pressed=true]{color:#1c203c;background:#ffd35b;border-color:#ffe79e}
+ .regSetup #tiles[data-kind=numbers] button[aria-pressed=true]:before{content:'✓ ';margin-right:5px}
+ .regSetup #tools,.regSetup #playIcon{display:none!important}
+ .regSetup #gameTitle{max-width:100%;font-size:clamp(17px,5.2vmin,26px)}
+ @media(orientation:landscape){
+ .regSetup #tiles[data-kind=numbers]{grid-template-columns:repeat(4,minmax(0,1fr));max-height:47dvh;gap:8px}
+ .regSetup #tiles button[aria-pressed]{grid-column:span 2}
+ }
+"""
+    for a,b in [
+        (" .duelPick #tiles[data-kind=numbers]{",css+" .duelPick #tiles[data-kind=numbers]{"),
+        ("if(y< -length*.66)bits|=8;","if(y< -length*.66&&state?.profile?.upBit===128)bits|=128;"),
+        ("bits&[8,2,4,1]","bits&[128,2,4,1]"),
+        ("  const reg=game==='regneliv'","""  const reg=game==='regneliv'
+  const setup=reg&&items.length===6&&!!p.playerCount
+  document.body.classList.toggle('regSetup',setup)
+  document.body.classList.toggle('duelSpectator',reg&&!!p.spectator)
+  if(setup||reg&&p.waiting)el('toggle').hidden=true"""),
+        ("   b.textContent=String(v).slice(0,10);","""   b.textContent=String(v).slice(0,10);
+   if(setup&&i>=4)b.setAttribute('aria-pressed',String(i===p.playerCount+3));""")]:
+        assert s.count(a)==1,a
+        s=s.replace(a,b)
+    return s
