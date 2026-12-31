@@ -37,4 +37,16 @@ def inject(s):
     s=s.replace("if(!request)throw Error('not paired');","if(!request){\n   if(!closed){paused=true;el('guide').textContent='Parringen er fjernet. Vælg TV, eller scan en ny kode.'}\n   throw Error('not paired');\n  }",1)
     s=s.replace("   remember(fresh);code=fresh;","   code=fresh;",1)
     s=s.replace("   try{localStorage.setItem(storageKey,code)}catch{}","   // Persist only after the TV acknowledges the connection.",1)
-    return s
+    return inject_host(s)
+
+root=Path('tools/tv-picker')
+def inject_host(s):
+ for a,b in [
+ ('</style>',(root/'host.css').read_text()+'</style>'),
+ ('const mode=remote.mode;', (root/'host.js').read_text()+'const mode=value=>{remote.mode(value);menuRole.mode(value)};'),
+ ("  if(type==='ready'){","  if(type==='host'){menuRole.state(player,key);return}\n  if(type==='ready'){\n   menuRole.ready(player);"),
+ ("document.body.classList.remove('online');","menuRole.reset();document.body.classList.remove('online');")]:
+  assert a in s,a
+  s=s.replace(a,b,1 if a=='</style>' else -1)
+ return s
+
