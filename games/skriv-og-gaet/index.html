@@ -19,17 +19,19 @@ p{font-size:4.7vh;color:#b1ffed}
 @media(prefers-reduced-motion:reduce){.pop{animation:none}}
 </style>
 <main><h1>Skriv <span>og</span> gæt</h1><figure><b>?</b></figure><p role="status">Skriv 0–10 på mobilen</p></main>
+<script src="../../shared/kuttiplay.js"></script>
 <script>
-const round=Date.now(),symbols=[...'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ',null,null,null,'Æ','Ø','Å','10'];
+const session=KuttiPlay.connect("skriv-og-gaet");
+const symbols=KuttiPlay.symbols;
 const result=document.querySelector('b'),statusLine=document.querySelector('p');
-window.KuttiController={press(key){
- const [id,n]=key.split(':');
- if(id!=='p'+round||!/^([0-9]|[12][0-9]|3[0-9]|4[0-2])$/.test(n))return;
+session.input.onPress(value=>{
+ if(value>42)return;
+ const n=String(value);
  result.textContent=symbols[n]||'?';
  statusLine.textContent=n==='36'?'Skriv 0–10 på mobilen':n==='37'?'Skriv et stort bogstav (A–Å) på mobilen':n==='38'?'Prøv at skrive lidt tydeligere':'Jeg gætter på '+symbols[n]+'!';
  result.classList.toggle("wide",n==="42"||n==="39");
  result.classList.remove('pop');void result.offsetWidth;result.classList.add('pop');
-}};
-window.KuttiRemote?.layout(JSON.stringify({game:'skriv-og-gaet',round,items:[],profile:{version:1,title:'Skriv og gæt',layout:'ink'}}));
+});
+session.controller.layout({title:'Skriv og gæt',layout:'ink'});
 </script>
 </html>

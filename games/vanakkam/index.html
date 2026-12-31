@@ -38,8 +38,10 @@ i{position:absolute;width:1.3vh;height:3vh;border-radius:.5vh;opacity:0}
 <p>Vanakkam <span>· Hej</span></p>
 <div id="feedback" role="status">Tryk på mikrofonen og sig Vanakkam</div>
 </main>
+<script src="../../shared/kuttiplay.js"></script>
 <script>
-const round=Date.now(),feedback=document.querySelector('#feedback'),figure=document.querySelector('figure');
+const session=KuttiPlay.connect("vanakkam");
+const feedback=document.querySelector('#feedback'),figure=document.querySelector('figure');
 for(let j=0;j<20;j++){
  const i=document.createElement('i'),a=j*Math.PI/10,r=j%2?34:49;
  i.style.setProperty('--x',r*Math.cos(a)+'vh');
@@ -47,37 +49,22 @@ for(let j=0;j<20;j++){
  i.style.background=['#85ffee','#ff9ec6','#ffdb62','#fff'][j%4];
  figure.insertBefore(i,figure.firstChild);
 }
-let ctx,timer;
-function fx(win){
- try{
-  ctx??=new AudioContext();
-  ctx.resume().catch(()=>{});
-  function blip(delay,from,to,duration,volume){
-   const t=ctx.currentTime+delay,o=ctx.createOscillator(),g=ctx.createGain();
-   o.frequency.setValueAtTime(from,t);o.frequency.exponentialRampToValueAtTime(to,t+duration*.75);
-   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(volume,t+.012);
-   g.gain.exponentialRampToValueAtTime(.0001,t+duration);
-   o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+duration);
-  }
-  if(win){blip(0,610,1080,.23,.17);blip(.13,1150,1590,.38,.14);blip(.17,2300,3180,.25,.034)}
-  else{blip(0,420,245,.21,.18);blip(.19,310,168,.32,.16)}
- }catch{}
-}
+let timer;
 function show(state,text){
  clearTimeout(timer);
  document.body.dataset.state=state;
  feedback.textContent=text;
  if(state)timer=setTimeout(()=>show('','Tryk på mikrofonen og sig Vanakkam'),state==='listen'?15000:3600);
 }
-window.KuttiController={press(key){
- const [id,n]=key.split(':');
- if(id!=='p'+round||!/^(?:[0-9]|1[01])$/.test(n))return;
+session.input.onPress(value=>{
+ if(value>11)return;
+ const n=String(value);
  if(n==='0'||n==='7')show('listen','Jeg lytter …');
  else if(['1','10','2','11'].includes(n)){
   const win=n==='1'||n==='10';
-  show(win?'win':'retry',win?'Flot klaret!':'Prøv igen');fx(win);
+  show(win?'win':'retry',win?'Flot klaret!':'Prøv igen');KuttiPlay.audio.feedback(win);
  }else show('',n==='3'?'Tal lidt tættere på mikrofonen':n==='4'?'Tjek mikrofonen på mobilen':'Tryk på mikrofonen og sig Vanakkam');
-}};
-window.KuttiRemote?.layout(JSON.stringify({game:'vanakkam',round,items:[],profile:{version:1,title:'Vanakkam',layout:'speech',localWord:true}}));
+});
+session.controller.layout({title:'Vanakkam',layout:'speech',localWord:true});
 </script>
 </html>
