@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "id": "skriv-svaret",
+  "version": "1.0.0",
+  "sdk": 1,
+  "entry": "index.html",
+  "layout": "ink",
+  "services": [
+    "connect",
+    "controller",
+    "handwriting",
+    "math",
+    "storage",
+    "audio"
+  ],
+  "title": "Skriv svaret",
+  "section": "Matematik"
+}

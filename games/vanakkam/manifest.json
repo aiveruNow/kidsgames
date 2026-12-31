@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "vanakkam",
+  "version": "1.0.0",
+  "sdk": 1,
+  "entry": "index.html",
+  "layout": "speech",
+  "services": [
+    "connect",
+    "controller",
+    "speech",
+    "audio"
+  ],
+  "title": "Vanakkam",
+  "section": "Lær tamilsk"
+}

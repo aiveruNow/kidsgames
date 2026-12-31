@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "skriv-og-gaet",
+  "version": "1.0.0",
+  "sdk": 1,
+  "entry": "index.html",
+  "layout": "ink",
+  "services": [
+    "connect",
+    "controller",
+    "handwriting"
+  ],
+  "title": "Skriv og gæt",
+  "section": "Kreativitet"
+}

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="da">
+<meta charset="utf-8">
+<title>KuttiPlay · Lokal test</title>
+<style>
+body{background:#0d1526;color:white;font:16px system-ui;margin:2vw}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+select,button{background:#203253;color:white;border:1px solid #6099af;padding:12px;font:inherit;border-radius:12px}
+button:hover{background:#294568}
+main{display:grid;grid-template-columns:2fr 1fr;gap:20px;margin-top:24px}
+iframe{border:0;width:100%;height:72vh;border-radius:18px}
+#tv{height:auto;aspect-ratio:16/9}
+@media(max-width:720px){main{grid-template-columns:1fr}}
+</style>
+<header><b>KuttiPlay · Lokal test</b>
+<select aria-label="Spil"></select>
+<button>Genstart</button></header>
+<main><iframe id="tv" title="TV"></iframe><iframe id="phone" title="Controller"></iframe></main>
+<script>
+const tv=document.querySelector('#tv'), phone=document.querySelector('#phone');
+const select=document.querySelector('select');
+let ready=false;
+function launch(){
+  if(!ready)return;
+  const path=select.value;
+  const id=path.split('/')[1];
+  phone.contentWindow.mode(id);
+  tv.src='/preview/'+path+'/index.html';
+}
+function applyLayout(packet){
+  if(packet.game===select.value.split('/')[1])phone.contentWindow.remote.layout(packet);
+}
+phone.onload=()=>{
+  const send=message=>tv.contentWindow.KuttiController?.press(message,1);
+  phone.contentWindow.useSimulator({readyState:1,send,move:send,close(){}});
+  ready=true;
+  launch();
+};
+fetch('/catalog').then(r=>r.json()).then(rows=>{
+  for(const [path,title] of rows)select.add(new Option(title,path));
+  phone.src='/preview/remote/index.html';
+});
+select.onchange=launch;
+document.querySelector('button').onclick=launch;
+</script>
+</html>

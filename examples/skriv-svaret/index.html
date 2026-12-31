@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="da">
+<meta charset="utf-8">
+<title>Skriv svaret</title>
+<style>
+body{background:#102039;color:#fff;text-align:center;font:700 4vh system-ui;margin:0}
+main{min-height:100vh;display:grid;align-content:center;gap:4vh}
+h1{font-size:4vh;margin:0;color:#73e6cd}
+strong{font-size:20vh;line-height:1.2}
+output{color:#ffda66}
+</style>
+<main><h1>Skriv svaret på mobilen</h1><strong></strong><output aria-live="polite"></output></main>
+<script src="../../shared/kuttiplay.js"></script>
+<script>
+const session=KuttiPlay.connect('skriv-svaret');
+const store=session.storage('demo');
+const message=document.querySelector('output');
+let question, locked=false, score=store.get('score',0);
+function start(){
+  locked=false;
+  question=KuttiPlay.math.question();
+  document.querySelector('strong').textContent=question.text;
+  message.textContent='★ '+score;
+  session.controller.layout({layout:'ink',inkMode:'numbers',title:'Skriv svaret'});
+}
+session.input.onPress(code=>{
+  if(locked||code===36)return;
+  if(code===38){message.textContent='Prøv igen';return}
+  if(code!==42&&code>9)return;
+  const correct=Number(KuttiPlay.symbols[code])===question.answer;
+  message.textContent=correct?'✓':'Prøv igen';
+  KuttiPlay.audio.feedback(correct);
+  if(correct){
+    locked=true;
+    store.set('score',++score);
+    setTimeout(start,1200);
+  }
+});
+start();
+</script>
+</html>
