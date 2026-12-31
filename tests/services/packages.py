@@ -28,3 +28,21 @@ with TemporaryDirectory() as tmp:
             continue
         raise AssertionError(update)
 print('Three reproducible packages, four incompatible manifests rejected')
+
+from stage_games import stage
+with TemporaryDirectory() as tmp:
+    target=Path(tmp)
+    package=build(root/'examples/skriv-svaret',target)
+    dest=target/'tv-output'
+    try:
+        stage([package,package],dest)
+    except ValueError:
+        assert not dest.exists()
+    else:
+        raise AssertionError('duplicate did not fail')
+    stage([package],dest)
+    catalog=json.loads((dest/'tv/catalog.json').read_text(encoding='utf-8'))
+    assert [r['id'] for r in catalog['games']].count('skriv-svaret')==1
+    assert (dest/'games/skriv-svaret/index.html').is_file()
+    assert (dest/'games/hej-banan/index.html').is_file()
+    print('Staging passed, duplicate rollback passed')

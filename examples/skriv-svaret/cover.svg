@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360">
+ <defs>
+  <linearGradient id="sky" x2="1" y2="1">
+   <stop stop-color="#148b89"/><stop offset="1" stop-color="#083952"/>
+  </linearGradient>
+  <pattern id="dots" width="32" height="32" patternUnits="userSpaceOnUse"><circle cx="8" cy="8" r="2" fill="#ffffec" opacity=".14"/></pattern>
+ </defs>
+ <path fill="url(#sky)" d="M0 0h640v360H0z"/><path fill="url(#dots)" d="M0 0h640v360H0z"/>
+ <g transform="rotate(-6 320 180)">
+  <rect x="113" y="75" width="390" height="245" rx="32" fill="#001b2a" opacity=".36"/>
+  <rect x="113" y="61" width="390" height="245" rx="32" fill="#fffbed"/>
+  <path stroke="#bad8d7" stroke-width="4" d="M113 145H503M113 203H503M113 261H503"/>
+  <path d="M156 162q20-48 54-19t-51 88h61M250 189h57m-28-28v56m60-75q52-29 60 6t-40 36q52-4 42 30t-62 11" fill="none" stroke="#154663" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+ </g>
+ <g transform="translate(550 74) rotate(34)">
+  <rect x="-26" y="-26" width="52" height="215" rx="12" fill="#ffce47"/>
+  <path fill="#ef9340" d="M9 10h17v179H9z"/><path fill="#ffe2b6" d="M-26 188h52L0 246Z"/>
+  <path fill="#152642" d="M-10 224h20L0 246Z"/>
+  <rect x="-26" y="-26" width="52" height="38" rx="10" fill="#ff7584"/>
+  <rect x="-26" y="5" width="52" height="16" fill="#bedaee"/>
+ </g>
+</svg>
