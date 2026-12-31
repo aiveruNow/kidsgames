@@ -1,5 +1,5 @@
 // One-speaker imitation test. Compare spectral sequences, never infer a word or accent.
-const localWord=(()=>{
+globalThis.KuttiSpeechModel=(()=>{
  const edges=[140,260,390,540,720,930,1170,1450,1770,2140,2570,3060,3620,4260,5000,5900,7000];
  function sample(db,hz){
   const bands=[];
@@ -70,5 +70,17 @@ const localWord=(()=>{
   begin().catch(()=>finish(null,true));
   return close;
  }
- return {capture,distance};
+ function create(examples,threshold){
+  if(!Number.isFinite(threshold)||threshold<=0)throw RangeError('threshold');
+  const valid=seq=>Array.isArray(seq)&&seq.length>=15&&seq.length<=146&&
+    seq.every(row=>Array.isArray(row)&&row.length===16&&
+      row.every(x=>Number.isFinite(x)&&x>=-45&&x<=0));
+  if(!Array.isArray(examples)||!examples.length||examples.length>10||!examples.every(valid))
+    throw TypeError('Invalid reference data');
+  const references=examples.map(seq=>seq.map(row=>row.slice()));
+  return Object.freeze({matches(sample){
+    return valid(sample)&&references.some(seq=>distance(seq,sample)<threshold);
+  }});
+ }
+ return Object.freeze({version:1,capture,create});
 })();

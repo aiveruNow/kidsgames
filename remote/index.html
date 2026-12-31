@@ -10746,7 +10746,7 @@ const Connect17=(()=>{
 
 'use strict';
 // A tab can stay open for weeks. Load the newest page before connecting, or new games only show arrows.
-const pageBuild='6ee8c6843a87';
+const pageBuild='1cf5eba176ac';
 let buildChecked=-1e9;
 async function outdated(code,saved){
  if(performance.now()-buildChecked<15000)return false;
@@ -10882,180 +10882,9 @@ function connectRTC(code){
  return ws;
 }
 
-// One-speaker imitation test. Compare spectral sequences, never infer a word or accent.
-const localWord=(()=>{
- const edges=[140,260,390,540,720,930,1170,1450,1770,2140,2570,3060,3620,4260,5000,5900,7000];
- function sample(db,hz){
-  const bands=[];
-  for(let i=1;i<edges.length;i++){
-   const a=Math.round(edges[i-1]/hz),b=Math.round(edges[i]/hz);
-   let power=0;
-   for(let j=a;j<b;j++)power+=10**(db[j]/10);
-   bands.push(10*Math.log10(1e-12+power/(b-a)));
-  }
-  const peak=Math.max(...bands);
-  return {peak,bands:bands.map(x=>Math.max(-45,x-peak))};
- }
- function trim(frames){
-  const peaks=frames.map(f=>f.peak).sort((a,b)=>a-b);
-  if(peaks.length<16)return null;
-  const high=peaks[Math.floor(.94*peaks.length)],low=peaks[Math.floor(.12*peaks.length)];
-  if(high< -75||high-low<10)return null;
-  const voiced=frames.map(f=>f.peak>Math.max(low+6,high-24));
-  const first=voiced.indexOf(true),last=voiced.lastIndexOf(true);
-  if(voiced.filter(Boolean).length<10||last-first<14||last-first>145)return null;
-  return frames.slice(first,last+1).map(f=>f.bands);
- }
- function distance(a,b){
-  const ratio=a.length/b.length;
-  if(ratio<.5||ratio>2)return Infinity;
-  let row=Array(b.length+1).fill(Infinity);row[0]=0;
-  for(let i=1;i<=a.length;i++){
-   const next=Array(b.length+1).fill(Infinity);
-   for(let j=1;j<=b.length;j++){
-    if(Math.abs(i/a.length-j/b.length)>.26)continue;
-    const cost=a[i-1].reduce((sum,x,k)=>sum+(x-b[j-1][k])**2,0)/a[0].length;
-    next[j]=Math.min(row[j-1]+2*cost,row[j]+cost+4,next[j-1]+cost+4);
-   }
-   row=next;
-  }
-  return Math.sqrt(row[b.length]/(a.length+b.length));
- }
- function capture(level,done){
-  let ctx,stream,timer,interval,closed=false;
-  function close(){
-   closed=true;clearTimeout(timer);clearInterval(interval);
-   stream?.getTracks().forEach(t=>t.stop());
-   if(ctx&&ctx.state!=='closed')ctx.close().catch(()=>{});
-  }
-  function finish(data,error){if(!closed){close();done(data,error)}}
-  async function begin(){
-   ctx=new (window.AudioContext||window.webkitAudioContext)();
-   const resume=ctx.resume().catch(()=>null);
-   stream=await navigator.mediaDevices.getUserMedia({audio:true});
-   if(closed){close();return}
-   await resume;
-   if(closed)return;
-   if(ctx.state!=='running')throw Error();
-   const analyser=ctx.createAnalyser();
-   analyser.fftSize=2048;analyser.smoothingTimeConstant=0;
-   ctx.createMediaStreamSource(stream).connect(analyser);
-   const bins=new Float32Array(analyser.frequencyBinCount),frames=[];
-   clearTimeout(timer);
-   level(0);
-   interval=setInterval(()=>{
-    analyser.getFloatFrequencyData(bins);
-    const frame=sample(bins,ctx.sampleRate/analyser.fftSize);
-    frames.push(frame);level(Math.min(1,Math.max(0,(frame.peak+85)/60)));
-   },16);
-   timer=setTimeout(()=>finish(trim(frames)),3000);
-  }
-  timer=setTimeout(()=>finish(null,true),20000);
-  begin().catch(()=>finish(null,true));
-  return close;
- }
- return {capture,distance};
-})();
-
-// One-touch Vanakkam controller. Keep all microphone data on this device.
-window.kuttiSpeech=(()=>{
- const box=document.createElement('section');
- box.id='speech';box.hidden=true;
- box.innerHTML=`<style>
- body.van{background:#201b50 url(../games/vanakkam/sky.svg) center/100% 100%}
- .van main{max-width:none;position:relative;padding:0;gap:0}
- .van #banner,.van #tools,.van #hint{display:none!important}
- .van footer{position:absolute;top:max(14px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));z-index:2}
- .van footer button[data-key]{background:transparent;color:#eeeaff;font:700 16px system-ui;border:none;box-shadow:none;padding:12px}
- #speech{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:5dvh 4vw 0}
- #speech img{height:min(18dvh,39vw);vertical-align:middle}
- #speech h2{color:white;font-size:min(10vw,6.1dvh);line-height:1.55;margin:1.5dvh 0 0}
- #speech p{color:#a1fff1;font-size:min(5.5vw,3.2dvh);margin:0}
- #speak{width:min(46vw,25dvh);height:auto;aspect-ratio:1;border:2px solid #cafff1;border-radius:50%;margin:7dvh auto 6dvh;position:relative;touch-action:manipulation;color:#122147;background:linear-gradient(#98ffdf,#35dfca);box-shadow:0 7px 0 #139ca5,0 13px 22px #090e394d}
- #speak:before,#speak:after{content:'';position:absolute;inset:-10%;border-radius:50%;background:#79ffee24;border:1px solid #89fff34d;pointer-events:none}
- #speak:after{inset:-19%;background:transparent}
- #speak svg{width:45%;height:45%;position:relative}
- #speak:active{transform:translateY(4px)}
- #speak:disabled{opacity:.55}
- #speech output{display:block;color:white;font-size:clamp(17px,5vw,24px);line-height:1.3;min-height:3em;max-width:28ch;padding:0 6px}
- #speech[data-v=listen] #speak:after{transform:scale(var(--meter,1));border:3px solid #82ffeb;transition:transform 90ms}
- #speech[data-v=win] #speak{background:#ffdf65;box-shadow:0 7px 0 #e69b39;border-color:#fffdbc}
- #speech[data-v=win] img{animation:vp .68s ease-out}
- #speech[data-v=retry] img{animation:vw .6s ease-out}
- #speech[data-v=retry] output{color:#ffdc91}
- #speech[data-v=win] output{color:#fff092}
- @keyframes vp{50%{transform:translateY(-2vh) rotate(12deg) scale(1.15)}}
- @keyframes vw{25%,75%{transform:rotate(-12deg)}50%{transform:rotate(12deg)}}
- @media(orientation:landscape){#speech{display:grid;grid-template-columns:1fr 1fr;padding:52px 8vw 0;align-content:center}#speech img{height:26dvh}#speech h2{font-size:min(5vw,9dvh)}#speech p{font-size:5dvh}#speak{width:min(23vw,42dvh);margin:0 auto}#speech output{grid-column:span 2;margin:5dvh auto 0;min-height:1.4em;font-size:min(4vw,5dvh)}}
- @media(prefers-reduced-motion:reduce){#speech img{animation:none!important}}
- </style>
- <div><img src="../games/vanakkam/star.svg" alt=""><h2 lang="ta">வணக்கம்</h2><p>Vanakkam · Hej</p></div>
- <button id="speak" aria-label="Sig Vanakkam"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="21" y="4" width="22" height="36" rx="11" fill="currentColor"/><path d="M12 30a20 20 0 0 0 40 0M32 51v9m-10 0h20" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg></button>
- <output aria-live="polite"></output>`;
- document.querySelector('.controls').before(box);
- const button=box.querySelector('button'),out=box.querySelector('output');
- let round,examples,cancel,loading=false;
- function show(state,text){
-  box.dataset.v=state;out.textContent=text;
-  button.disabled=state==='loading';
-  button.setAttribute('aria-label',state==='listen'||state==='start'?'Annuller':state==='error'?'Prøv igen':'Sig Vanakkam');
-  if(state!=='listen')button.style.removeProperty('--meter');
- }
- function idle(){show('','Tryk og sig Vanakkam')}
- function stop(){
-  if(cancel){cancel();cancel=null;idle()}
- }
- async function load(){
-  if(examples){idle();return}
-  show('loading','Gør klar …');
-  if(loading)return;
-  loading=true;
-  const abort=new AbortController(),timeout=setTimeout(()=>abort.abort(),10000);
-  try{
-   const response=await fetch('./words/Vanakkam.json',{signal:abort.signal,credentials:'omit'});
-   if(!response.ok)throw Error();
-   const data=await response.json(),list=data.examples;
-   if(data.format!=='kp-vanakkam-v1'||!Array.isArray(list)||!list.length||list.length>10||
-      !list.every(seq=>Array.isArray(seq)&&seq.length>=15&&seq.length<=146&&
-       seq.every(row=>Array.isArray(row)&&row.length===16&&
-        row.every(x=>Number.isFinite(x)&&x>=-45&&x<=0))))throw Error();
-   examples=list;idle();
-  }catch{show('error','Tjek forbindelsen og tryk igen')}
-  finally{clearTimeout(timeout);loading=false}
- }
- function render(data){
-  const next=data?.game==='vanakkam'&&data.profile.layout==='speech'?data.round:null;
-  if(next!==round){
-   stop();round=next;box.hidden=!next;
-   document.body.classList.toggle('van',!!next);
-   if(next)load();
-  }
-  return !!next;
- }
- button.onclick=()=>{
-  if(!round||!document.body.classList.contains('online'))return;
-  if(!examples){load();return}
-  const emit=n=>send('p'+round+':'+n);
-  if(cancel){stop();emit(8);return}
-  show('start','Åbner mikrofonen …');
-  cancel=localWord.capture(value=>{
-   if(box.dataset.v!=='listen'){show('listen','Jeg lytter …');emit(0)}
-   button.style.setProperty('--meter',1+.28*value);
-  },(sample,failed)=>{
-   cancel=null;
-   if(failed){show('error','Tillad mikrofonen i browseren og tryk igen');emit(4);return}
-   if(!sample){show('','Tal lidt tættere på mikrofonen');emit(3);return}
-   const ok=examples.some(seq=>localWord.distance(seq,sample)<6.6);
-   show(ok?'win':'retry',ok?'Flot klaret!':'Prøv igen');
-   emit(ok?10:11);
-  });
- };
- return {render,stop};
-})();
-
 // Unordered stroke templates. Each pair of digits is an x,y point on a 10 by 10 grid.
 // Spaces start a new stroke. Compare the shapes in both directions, independent of pen order.
-const kuttiInk=(()=>{
+globalThis.KuttiHandwriting=(()=>{
  const paths={
   0:['502011031728587997937050','5020030628598996938050','5020030628598996938050 1881'],
   10:['0009 60403336598996938060','0009 62423436578796948262','022029 70504346597999939070'],
@@ -11132,7 +10961,7 @@ const kuttiInk=(()=>{
   }
   return sum/a.length;
  }
- return (lines,letters)=>{
+ function classify(lines,letters){
   const input=shape(lines);
   if(!input||!input.pts.length)return '?';
   // A ten needs a separate leading stroke to avoid matching a single loop.
@@ -11154,7 +10983,204 @@ const kuttiInk=(()=>{
   }
   return answer;
  };
+
+ function recognize(lines, mode='numbers'){
+  if(!['numbers','letters'].includes(mode))throw RangeError('mode');
+  if(!Array.isArray(lines)||!lines.length||lines.length>30)return null;
+  let points=0;
+  for(const stroke of lines){
+   if(!Array.isArray(stroke)||(points+=stroke.length)>1600)return null;
+   for(const p of stroke){
+    if(!Array.isArray(p)||p.length!==2||!p.every(Number.isFinite))return null;
+   }
+  }
+  if(points<2)return null;
+  const value=classify(lines.filter(line=>line.length),mode==='letters');
+  return value==='?'?null:value;
+ }
+ return Object.freeze({version:1,recognize});
 })();
+
+// One-speaker imitation test. Compare spectral sequences, never infer a word or accent.
+globalThis.KuttiSpeechModel=(()=>{
+ const edges=[140,260,390,540,720,930,1170,1450,1770,2140,2570,3060,3620,4260,5000,5900,7000];
+ function sample(db,hz){
+  const bands=[];
+  for(let i=1;i<edges.length;i++){
+   const a=Math.round(edges[i-1]/hz),b=Math.round(edges[i]/hz);
+   let power=0;
+   for(let j=a;j<b;j++)power+=10**(db[j]/10);
+   bands.push(10*Math.log10(1e-12+power/(b-a)));
+  }
+  const peak=Math.max(...bands);
+  return {peak,bands:bands.map(x=>Math.max(-45,x-peak))};
+ }
+ function trim(frames){
+  const peaks=frames.map(f=>f.peak).sort((a,b)=>a-b);
+  if(peaks.length<16)return null;
+  const high=peaks[Math.floor(.94*peaks.length)],low=peaks[Math.floor(.12*peaks.length)];
+  if(high< -75||high-low<10)return null;
+  const voiced=frames.map(f=>f.peak>Math.max(low+6,high-24));
+  const first=voiced.indexOf(true),last=voiced.lastIndexOf(true);
+  if(voiced.filter(Boolean).length<10||last-first<14||last-first>145)return null;
+  return frames.slice(first,last+1).map(f=>f.bands);
+ }
+ function distance(a,b){
+  const ratio=a.length/b.length;
+  if(ratio<.5||ratio>2)return Infinity;
+  let row=Array(b.length+1).fill(Infinity);row[0]=0;
+  for(let i=1;i<=a.length;i++){
+   const next=Array(b.length+1).fill(Infinity);
+   for(let j=1;j<=b.length;j++){
+    if(Math.abs(i/a.length-j/b.length)>.26)continue;
+    const cost=a[i-1].reduce((sum,x,k)=>sum+(x-b[j-1][k])**2,0)/a[0].length;
+    next[j]=Math.min(row[j-1]+2*cost,row[j]+cost+4,next[j-1]+cost+4);
+   }
+   row=next;
+  }
+  return Math.sqrt(row[b.length]/(a.length+b.length));
+ }
+ function capture(level,done){
+  let ctx,stream,timer,interval,closed=false;
+  function close(){
+   closed=true;clearTimeout(timer);clearInterval(interval);
+   stream?.getTracks().forEach(t=>t.stop());
+   if(ctx&&ctx.state!=='closed')ctx.close().catch(()=>{});
+  }
+  function finish(data,error){if(!closed){close();done(data,error)}}
+  async function begin(){
+   ctx=new (window.AudioContext||window.webkitAudioContext)();
+   const resume=ctx.resume().catch(()=>null);
+   stream=await navigator.mediaDevices.getUserMedia({audio:true});
+   if(closed){close();return}
+   await resume;
+   if(closed)return;
+   if(ctx.state!=='running')throw Error();
+   const analyser=ctx.createAnalyser();
+   analyser.fftSize=2048;analyser.smoothingTimeConstant=0;
+   ctx.createMediaStreamSource(stream).connect(analyser);
+   const bins=new Float32Array(analyser.frequencyBinCount),frames=[];
+   clearTimeout(timer);
+   level(0);
+   interval=setInterval(()=>{
+    analyser.getFloatFrequencyData(bins);
+    const frame=sample(bins,ctx.sampleRate/analyser.fftSize);
+    frames.push(frame);level(Math.min(1,Math.max(0,(frame.peak+85)/60)));
+   },16);
+   timer=setTimeout(()=>finish(trim(frames)),3000);
+  }
+  timer=setTimeout(()=>finish(null,true),20000);
+  begin().catch(()=>finish(null,true));
+  return close;
+ }
+ function create(examples,threshold){
+  if(!Number.isFinite(threshold)||threshold<=0)throw RangeError('threshold');
+  const valid=seq=>Array.isArray(seq)&&seq.length>=15&&seq.length<=146&&
+    seq.every(row=>Array.isArray(row)&&row.length===16&&
+      row.every(x=>Number.isFinite(x)&&x>=-45&&x<=0));
+  if(!Array.isArray(examples)||!examples.length||examples.length>10||!examples.every(valid))
+    throw TypeError('Invalid reference data');
+  const references=examples.map(seq=>seq.map(row=>row.slice()));
+  return Object.freeze({matches(sample){
+    return valid(sample)&&references.some(seq=>distance(seq,sample)<threshold);
+  }});
+ }
+ return Object.freeze({version:1,capture,create});
+})();
+
+// One-touch Vanakkam controller. Keep all microphone data on this device.
+window.kuttiSpeech=(()=>{
+ const box=document.createElement('section');
+ box.id='speech';box.hidden=true;
+ box.innerHTML=`<style>
+ body.van{background:#201b50 url(../games/vanakkam/sky.svg) center/100% 100%}
+ .van main{max-width:none;position:relative;padding:0;gap:0}
+ .van #banner,.van #tools,.van #hint{display:none!important}
+ .van footer{position:absolute;top:max(14px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));z-index:2}
+ .van footer button[data-key]{background:transparent;color:#eeeaff;font:700 16px system-ui;border:none;box-shadow:none;padding:12px}
+ #speech{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:5dvh 4vw 0}
+ #speech img{height:min(18dvh,39vw);vertical-align:middle}
+ #speech h2{color:white;font-size:min(10vw,6.1dvh);line-height:1.55;margin:1.5dvh 0 0}
+ #speech p{color:#a1fff1;font-size:min(5.5vw,3.2dvh);margin:0}
+ #speak{width:min(46vw,25dvh);height:auto;aspect-ratio:1;border:2px solid #cafff1;border-radius:50%;margin:7dvh auto 6dvh;position:relative;touch-action:manipulation;color:#122147;background:linear-gradient(#98ffdf,#35dfca);box-shadow:0 7px 0 #139ca5,0 13px 22px #090e394d}
+ #speak:before,#speak:after{content:'';position:absolute;inset:-10%;border-radius:50%;background:#79ffee24;border:1px solid #89fff34d;pointer-events:none}
+ #speak:after{inset:-19%;background:transparent}
+ #speak svg{width:45%;height:45%;position:relative}
+ #speak:active{transform:translateY(4px)}
+ #speak:disabled{opacity:.55}
+ #speech output{display:block;color:white;font-size:clamp(17px,5vw,24px);line-height:1.3;min-height:3em;max-width:28ch;padding:0 6px}
+ #speech[data-v=listen] #speak:after{transform:scale(var(--meter,1));border:3px solid #82ffeb;transition:transform 90ms}
+ #speech[data-v=win] #speak{background:#ffdf65;box-shadow:0 7px 0 #e69b39;border-color:#fffdbc}
+ #speech[data-v=win] img{animation:vp .68s ease-out}
+ #speech[data-v=retry] img{animation:vw .6s ease-out}
+ #speech[data-v=retry] output{color:#ffdc91}
+ #speech[data-v=win] output{color:#fff092}
+ @keyframes vp{50%{transform:translateY(-2vh) rotate(12deg) scale(1.15)}}
+ @keyframes vw{25%,75%{transform:rotate(-12deg)}50%{transform:rotate(12deg)}}
+ @media(orientation:landscape){#speech{display:grid;grid-template-columns:1fr 1fr;padding:52px 8vw 0;align-content:center}#speech img{height:26dvh}#speech h2{font-size:min(5vw,9dvh)}#speech p{font-size:5dvh}#speak{width:min(23vw,42dvh);margin:0 auto}#speech output{grid-column:span 2;margin:5dvh auto 0;min-height:1.4em;font-size:min(4vw,5dvh)}}
+ @media(prefers-reduced-motion:reduce){#speech img{animation:none!important}}
+ </style>
+ <div><img src="../games/vanakkam/star.svg" alt=""><h2 lang="ta">வணக்கம்</h2><p>Vanakkam · Hej</p></div>
+ <button id="speak" aria-label="Sig Vanakkam"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="21" y="4" width="22" height="36" rx="11" fill="currentColor"/><path d="M12 30a20 20 0 0 0 40 0M32 51v9m-10 0h20" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg></button>
+ <output aria-live="polite"></output>`;
+ document.querySelector('.controls').before(box);
+ const button=box.querySelector('button'),out=box.querySelector('output');
+ let round,model,cancel,loading=false;
+ function show(state,text){
+  box.dataset.v=state;out.textContent=text;
+  button.disabled=state==='loading';
+  button.setAttribute('aria-label',state==='listen'||state==='start'?'Annuller':state==='error'?'Prøv igen':'Sig Vanakkam');
+  if(state!=='listen')button.style.removeProperty('--meter');
+ }
+ function idle(){show('','Tryk og sig Vanakkam')}
+ function stop(){
+  if(cancel){cancel();cancel=null;idle()}
+ }
+ async function load(){
+  if(model){idle();return}
+  show('loading','Gør klar …');
+  if(loading)return;
+  loading=true;
+  const abort=new AbortController(),timeout=setTimeout(()=>abort.abort(),10000);
+  try{
+   const response=await fetch('./words/Vanakkam.json',{signal:abort.signal,credentials:'omit'});
+   if(!response.ok)throw Error();
+   const data=await response.json(),list=data.examples;
+   if(data.format!=='kp-vanakkam-v1')throw Error();
+   model=KuttiSpeechModel.create(list,6.6);idle();
+  }catch{show('error','Tjek forbindelsen og tryk igen')}
+  finally{clearTimeout(timeout);loading=false}
+ }
+ function render(data){
+  const next=data?.game==='vanakkam'&&data.profile.layout==='speech'?data.round:null;
+  if(next!==round){
+   stop();round=next;box.hidden=!next;
+   document.body.classList.toggle('van',!!next);
+   if(next)load();
+  }
+  return !!next;
+ }
+ button.onclick=()=>{
+  if(!round||!document.body.classList.contains('online'))return;
+  if(!model){load();return}
+  const emit=n=>send('p'+round+':'+n);
+  if(cancel){stop();emit(8);return}
+  show('start','Åbner mikrofonen …');
+  cancel=KuttiSpeechModel.capture(value=>{
+   if(box.dataset.v!=='listen'){show('listen','Jeg lytter …');emit(0)}
+   button.style.setProperty('--meter',1+.28*value);
+  },(sample,failed)=>{
+   cancel=null;
+   if(failed){show('error','Tillad mikrofonen i browseren og tryk igen');emit(4);return}
+   if(!sample){show('','Tal lidt tættere på mikrofonen');emit(3);return}
+   const ok=model.matches(sample);
+   show(ok?'win':'retry',ok?'Flot klaret!':'Prøv igen');
+   emit(ok?10:11);
+  });
+ };
+ return {render,stop};
+})();
+
 window.kuttiDraw=(()=>{
  const box=document.createElement('section');
  box.id='sketch';box.hidden=true;
@@ -11166,6 +11192,7 @@ window.kuttiDraw=(()=>{
  .inkGame footer button[data-key]{background:none;border:none;box-shadow:none;padding:10px;font-size:16px}
  #sketch{height:100%;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2dvh;padding-top:42px}
  #sketch button{border-radius:100px;padding:12px 24px;font-size:17px;box-shadow:none;border:0;background:#ffffff14;touch-action:manipulation}
+ #sketch nav[hidden]{display:none}
  #sketch nav{display:flex;padding:5px;border-radius:100px;background:#082f34}
  #sketch nav button{background:none;color:#b4d8da}
  #sketch button[aria-pressed=true]{background:#ffda66;color:#153237}
@@ -11182,7 +11209,7 @@ window.kuttiDraw=(()=>{
  const canvas=box.querySelector('canvas'),ctx=canvas.getContext('2d'),out=box.querySelector('output');
  const modes=box.querySelectorAll('nav button');
  const symbols=[...'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ',null,null,null,'Æ','Ø','Å','10'];
- let round,letters=false,lines=[],timer,pointer,count;
+ let game,round,letters=false,lines=[],timer,pointer,count;
  const emit=n=>{if(round&&document.body.classList.contains('online'))send('p'+round+':'+n)};
  function stop(){clearTimeout(timer);pointer=null}
  function reset(announce){
@@ -11216,17 +11243,21 @@ window.kuttiDraw=(()=>{
   timer=setTimeout(()=>{
    const pts=lines.flat(),xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
    const big=Math.max(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys))>55;
-   const guess=big&&count<1600?kuttiInk(lines,letters):'?';
+   const guess=big&&count<1600?(KuttiHandwriting.recognize(lines,letters?'letters':'numbers')??'?'):'?';
    out.textContent=guess==='?'?'Prøv at skrive lidt tydeligere':'Mit gæt er '+guess;
    emit(guess==='?'?38:symbols.indexOf(guess));
   },950);
  };
  canvas.onpointercancel=()=>reset(true);
  return {stop,render(data){
-  const next=data?.game==='skriv-og-gaet'&&data.profile?.layout==='ink'?data.round:null;
-  if(round!==next){
+  const next=data?.profile?.layout==='ink'?data.round:null;
+  if(round!==next||game!==data?.game){
+   game=data?.game;
    round=next;box.hidden=!next;document.body.classList.toggle('inkGame',!!next);
-   letters=false;reset(false);
+   const mode=data?.profile?.inkMode;
+   letters=mode==='letters';
+   box.querySelector('nav').hidden=['letters','numbers'].includes(mode);
+   reset(false);
   }
   return !!next;
  }};

@@ -35,7 +35,7 @@ window.kuttiSpeech=(()=>{
  <output aria-live="polite"></output>`;
  document.querySelector('.controls').before(box);
  const button=box.querySelector('button'),out=box.querySelector('output');
- let round,examples,cancel,loading=false;
+ let round,model,cancel,loading=false;
  function show(state,text){
   box.dataset.v=state;out.textContent=text;
   button.disabled=state==='loading';
@@ -47,7 +47,7 @@ window.kuttiSpeech=(()=>{
   if(cancel){cancel();cancel=null;idle()}
  }
  async function load(){
-  if(examples){idle();return}
+  if(model){idle();return}
   show('loading','Gør klar …');
   if(loading)return;
   loading=true;
@@ -56,11 +56,8 @@ window.kuttiSpeech=(()=>{
    const response=await fetch('./words/Vanakkam.json',{signal:abort.signal,credentials:'omit'});
    if(!response.ok)throw Error();
    const data=await response.json(),list=data.examples;
-   if(data.format!=='kp-vanakkam-v1'||!Array.isArray(list)||!list.length||list.length>10||
-      !list.every(seq=>Array.isArray(seq)&&seq.length>=15&&seq.length<=146&&
-       seq.every(row=>Array.isArray(row)&&row.length===16&&
-        row.every(x=>Number.isFinite(x)&&x>=-45&&x<=0))))throw Error();
-   examples=list;idle();
+   if(data.format!=='kp-vanakkam-v1')throw Error();
+   model=KuttiSpeechModel.create(list,6.6);idle();
   }catch{show('error','Tjek forbindelsen og tryk igen')}
   finally{clearTimeout(timeout);loading=false}
  }
@@ -75,18 +72,18 @@ window.kuttiSpeech=(()=>{
  }
  button.onclick=()=>{
   if(!round||!document.body.classList.contains('online'))return;
-  if(!examples){load();return}
+  if(!model){load();return}
   const emit=n=>send('p'+round+':'+n);
   if(cancel){stop();emit(8);return}
   show('start','Åbner mikrofonen …');
-  cancel=localWord.capture(value=>{
+  cancel=KuttiSpeechModel.capture(value=>{
    if(box.dataset.v!=='listen'){show('listen','Jeg lytter …');emit(0)}
    button.style.setProperty('--meter',1+.28*value);
   },(sample,failed)=>{
    cancel=null;
    if(failed){show('error','Tillad mikrofonen i browseren og tryk igen');emit(4);return}
    if(!sample){show('','Tal lidt tættere på mikrofonen');emit(3);return}
-   const ok=examples.some(seq=>localWord.distance(seq,sample)<6.6);
+   const ok=model.matches(sample);
    show(ok?'win':'retry',ok?'Flot klaret!':'Prøv igen');
    emit(ok?10:11);
   });
