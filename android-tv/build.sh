@@ -31,6 +31,9 @@ java -m jdk.compiler/com.sun.tools.javac.Main -cp "$json" -d "$host" android-tv/
 java -cp "$host:$json" dk.kidsgames.tv.preview.Pack "$out/assets"
 java -cp "$host:$json" dk.kidsgames.tv.preview.UpdateTest "$out/assets"
 java -cp "$host:$json" dk.kidsgames.tv.preview.AppUpdateTest
+if [[ -n "${TV_DEMO_DIR:-}" ]]; then
+  cp "$TV_DEMO_DIR"/demo{1,2}.kpg "$out/assets/"
+fi
 cp android-tv/player/index.html "$out/assets/player.html"
 "$bt/aapt2" compile --dir "$out/res" -o "$out/res.zip"
 "$bt/aapt2" link --rename-manifest-package dk.kidsgames.kuttiplay -I "$jar" --manifest android-tv/AndroidManifest.xml -A "$out/assets" -0 mp3 -o "$out/app.apk" "$out/res.zip"
