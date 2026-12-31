@@ -10746,7 +10746,7 @@ const Connect17=(()=>{
 
 'use strict';
 // A tab can stay open for weeks. Load the newest page before connecting, or new games only show arrows.
-const pageBuild='02cd88969a35';
+const pageBuild='4d3d97b532e1';
 let buildChecked=-1e9;
 async function outdated(code,saved){
  if(performance.now()-buildChecked<15000)return false;
@@ -11613,6 +11613,19 @@ const remote=(()=>{
  .duelWait #banner{position:static;transform:none;width:100%;margin:auto;justify-content:center;flex-direction:column;min-height:38dvh}
  .duelWait #banner:after{content:"Vent på din tur";color:#ffd35b;font-size:5vmin}
  .duelWait #gameTitle{max-width:100%;font-size:7vmin}
+
+ .duelSpectator #banner:after{content:'Du er tilsluttet'}
+ .regSetup #tiles[data-kind=numbers]{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-height: min(45dvh,310px)}
+ .regSetup #tiles[data-kind=numbers] button{border-radius:16px;max-height:none;font-size:clamp(18px,5vmin,30px)}
+ .regSetup #tiles[data-kind=numbers] button[aria-pressed]{order:-1;background:#ffffff0d;box-shadow:none;border:1px solid #ffffff44;font-size:clamp(15px,4vmin,21px)}
+ .regSetup #tiles[data-kind=numbers] button[aria-pressed=true]{color:#1c203c;background:#ffd35b;border-color:#ffe79e}
+ .regSetup #tiles[data-kind=numbers] button[aria-pressed=true]:before{content:'✓ ';margin-right:5px}
+ .regSetup #tools,.regSetup #playIcon{display:none!important}
+ .regSetup #gameTitle{max-width:100%;font-size:clamp(17px,5.2vmin,26px)}
+ @media(orientation:landscape){
+ .regSetup #tiles[data-kind=numbers]{grid-template-columns:repeat(4,minmax(0,1fr));max-height:47dvh;gap:8px}
+ .regSetup #tiles button[aria-pressed]{grid-column:span 2}
+ }
  .duelPick #tiles[data-kind=numbers]{grid-template-columns:repeat(2,1fr);gap:2vmin}
  .duelPick #tiles[data-kind=numbers] button{font-size:min(7vw,7dvh);border-radius:16px}
  .duelPick #tiles button:last-child{grid-column:1/-1;background:#ffd35b;color:#19203e;font-size:min(5vw,5dvh)}
@@ -11726,12 +11739,12 @@ const remote=(()=>{
   let bits=0;
   if(length>(axis ? .14 : .21)){
    if(Math.abs(x)>length*.45)bits|=x<0?1:2;
-   if(y< -length*.66)bits|=8;
+   if(y< -length*.66&&state?.profile?.upBit===128)bits|=128;
    if(y>length*.8)bits|=4;
   }
   if(bits===axis)return;
   axis=bits;
-  arrows.forEach((a,i)=>a.classList.toggle('lit',!!(bits&[8,2,4,1][i])));
+  arrows.forEach((a,i)=>a.classList.toggle('lit',!!(bits&[128,2,4,1][i])));
   sendMask();
  }
  stick.onpointerdown=e=>{
@@ -11895,6 +11908,10 @@ const remote=(()=>{
   tools.hidden=!pad.hidden||quiz||party||(!tiles&&!solo&&!state);
   el('hint').hidden=!tools.hidden;
   const reg=game==='regneliv'
+  const setup=reg&&items.length===6&&!!p.playerCount
+  document.body.classList.toggle('regSetup',setup)
+  document.body.classList.toggle('duelSpectator',reg&&!!p.spectator)
+  if(setup||reg&&p.waiting)el('toggle').hidden=true
   document.body.classList.toggle('duelWait',reg&&!!p.waiting)
   document.body.classList.toggle('duelPick',reg&&items.length===5)
   document.body.classList.toggle('duelActive',reg&&!!p.duel)
@@ -11918,6 +11935,7 @@ const remote=(()=>{
   items.forEach((v,i)=>{
    const b=document.createElement('button');
    b.textContent=String(v).slice(0,10);
+   if(setup&&i>=4)b.setAttribute('aria-pressed',String(i===p.playerCount+3));
    b.style.setProperty('--i',i%5);
    if(result){
     b.className=i===result.correct?'win':i===result.picked?'miss':'dim';
